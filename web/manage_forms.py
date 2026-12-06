@@ -364,9 +364,11 @@ class SecretFieldMixin:
         return super().save(commit)
 
 
-def clean_http_url(value):
-    """Adresse mit http oder https, ohne Schrägstrich am Ende; leer bleibt leer."""
-    value = (value or "").strip().rstrip("/")
+def clean_http_url(value, *, strip_trailing_slash=True):
+    """HTTP(S)-Adresse bereinigen; bei Endpunkten den Pfad exakt erhalten."""
+    value = (value or "").strip()
+    if strip_trailing_slash:
+        value = value.rstrip("/")
     if value:
         URLValidator(schemes=["http", "https"])(value)
     return value
@@ -561,7 +563,7 @@ class SSOSettingsForm(SecretFieldMixin, BootstrapFormMixin, forms.ModelForm):
             key = f"sso_{name}"
             if cleaned_data.get(key):
                 try:
-                    cleaned_data[key] = clean_http_url(cleaned_data[key])
+                    cleaned_data[key] = clean_http_url(cleaned_data[key], strip_trailing_slash=False)
                 except forms.ValidationError as error:
                     self.add_error(key, error)
         if self.errors:

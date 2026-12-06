@@ -104,6 +104,10 @@ ENTRIES = (
     Entry("0.16.1", _("More reliable ChatGPT sign-in"), (
         Item(_("ChatGPT sign-in now uses the required persistent host identifier format."), superuser_only=True),
     )),
+    Entry("0.16.2", _("OIDC endpoint URLs keep their paths"), (
+        Item(_("Single sign-on settings now preserve provider endpoint paths, including trailing slashes."),
+             superuser_only=True),
+    )),
 )
 
 

@@ -5376,3 +5376,11 @@ msgstr "Zuverlässigere ChatGPT-Anmeldung"
 #: web/whats_new.py
 msgid "ChatGPT sign-in now uses the required persistent host identifier format."
 msgstr "Die ChatGPT-Anmeldung verwendet jetzt das erforderliche dauerhafte Format der Host-Kennung."
+
+#: web/whats_new.py
+msgid "OIDC endpoint URLs keep their paths"
+msgstr "OIDC-Endpunkt-URLs behalten ihre Pfade"
+
+#: web/whats_new.py
+msgid "Single sign-on settings now preserve provider endpoint paths, including trailing slashes."
+msgstr "Die Single-Sign-on-Einstellungen erhalten jetzt die Pfade der Anbieter-Endpunkte einschließlich abschließender Schrägstriche."

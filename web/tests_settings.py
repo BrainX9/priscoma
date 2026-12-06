@@ -358,6 +358,24 @@ class ManageSSOSettingsTest(SuperuserMixin, TestCase):
         self.client.logout()
         self.assertContains(self.client.get(reverse("login")), "Mit Synology anmelden")
 
+    def test_explicit_endpoint_urls_keep_trailing_slashes_when_saved(self):
+        self.client.force_login(self.superuser)
+        endpoints = {
+            "sso_authorization_endpoint": "https://idp.example.test/authorize/",
+            "sso_token_endpoint": "https://idp.example.test/application/o/token/",
+            "sso_user_endpoint": "https://idp.example.test/application/o/userinfo/",
+            "sso_jwks_endpoint": "https://idp.example.test/application/o/priscoma/jwks/",
+        }
+
+        response = self.client.post(self.url, self.data(**endpoints))
+
+        self.assertRedirects(response, self.url)
+        settings_obj = SiteSettings.load()
+        self.assertEqual(settings_obj.sso_authorization_endpoint, endpoints["sso_authorization_endpoint"])
+        self.assertEqual(settings_obj.sso_token_endpoint, endpoints["sso_token_endpoint"])
+        self.assertEqual(settings_obj.sso_user_endpoint, endpoints["sso_user_endpoint"])
+        self.assertEqual(settings_obj.sso_jwks_endpoint, endpoints["sso_jwks_endpoint"])
+
     def test_cannot_switch_on_incomplete(self):
         self.client.force_login(self.superuser)
         with env_settings(OIDC_RP_CLIENT_SECRET="", OIDC_RP_CLIENT_ID=""):
@@ -382,13 +400,17 @@ class ManageSSOSettingsTest(SuperuserMixin, TestCase):
         with patch("web.sso_check.requests.get", return_value=jwks) as get, \
                 patch("web.sso_check.requests.request", return_value=MagicMock(status_code=400)) as request:
             response = self.client.post(self.url, self.data(
-                sso_base_url="https://nas.test.test", sso_client_id="c", client_secret="test-geheim", action="test",
+                sso_client_id="c", client_secret="test-geheim", action="test",
+                sso_authorization_endpoint="https://idp.test.test/authorize/",
+                sso_token_endpoint="https://idp.test.test/application/o/token/",
+                sso_user_endpoint="https://idp.test.test/application/o/userinfo/",
+                sso_jwks_endpoint="https://idp.test.test/application/o/priscoma/jwks/",
             ))
-        self.assertEqual(get.call_args.args[0], "https://nas.test.test/webman/sso/openid-jwks.json")
+        self.assertEqual(get.call_args.args[0], "https://idp.test.test/application/o/priscoma/jwks/")
         self.assertEqual(
             [call.args[:2] for call in request.call_args_list],
-            [("POST", "https://nas.test.test/webman/sso/SSOAccessToken.cgi"),
-             ("GET", "https://nas.test.test/webman/sso/SSOUserInfo.cgi")],
+            [("POST", "https://idp.test.test/application/o/token/"),
+             ("GET", "https://idp.test.test/application/o/userinfo/")],
         )
         self.assertEqual([result.status for result in response.context["results"]], ["ok"] * 4)
         self.assertNotContains(response, "test-geheim")

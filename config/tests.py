@@ -41,7 +41,7 @@ ARCHIVED = {
     "ADMIN_USERNAME", "ADMIN_PASSWORD", "ADMIN_EMAIL",
 }
 # Setzen Compose-Datei bzw. Image selbst
-INTERNAL = {"DATABASE_URL", "MEDIA_ROOT", "CONFIG_DIR"}
+INTERNAL = {"DATABASE_URL", "MEDIA_ROOT", "CONFIG_DIR", "PRISCOMA_LEGACY_IMAGE"}
 # Nicht in config/settings.py gelesen: Dockerfile (gunicorn), scripts/backup.sh,
 # Startskript (APP_UID/APP_GID)
 OTHER_VARIABLES = {"GUNICORN_CMD_ARGS", "BACKUP_DIR", "BACKUP_RETENTION_DAYS", "APP_UID", "APP_GID"}

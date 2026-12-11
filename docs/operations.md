@@ -43,6 +43,8 @@ If `diff` prints nothing you are up to date (`rm docker-compose.new.yml`); other
 
 ## Moving to the new name (0.14.0)
 
+For moving from the old Docker image name to the PRISCOMA image, use the [image migration guide](migration-contracts-manager-to-priscoma.md). Back up the database first and retain the existing volumes and configuration.
+
 Since version 0.14.0 the app is called **Priscoma** (**Pr**ivate **I**nsurance, **S**ubscription & **Co**ntract **Ma**nagement); before, it was called *Contracts Manager*. Your data, settings and users stay as they are.
 
 - **Image:** `brainx9/priscoma` (mirror `ghcr.io/brainx9/priscoma`). For a transition period every version is also published under the old name `brainx9/contracts-manager`, so an old Compose file keeps receiving updates. The release notes announce when the old name stops.

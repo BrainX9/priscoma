@@ -8,7 +8,7 @@
 
 **Keep track of every contract, subscription and insurance policy in your household – self-hosted, private and shareable.**
 
-[![Version](https://img.shields.io/badge/version-0.16.2-4f46e5)](#roadmap)
+[![Version](https://img.shields.io/badge/version-0.17.0-4f46e5)](#roadmap)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2%20LTS-092e20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -101,7 +101,7 @@ The user interface is available in **English and German** (per user).
 <td valign="top">
 
 ### 🔗 Integrations, AI and design
-- **AI assistant** (optional): ask questions about your contracts, or upload a contract or invoice and let it propose the new contract – changes only after your approval; Claude, **Mistral AI**, OpenAI, an OpenAI-compatible provider or **Ollama** with local models, configured in the app (with a connection test and an editable system prompt); scans and photos are read by local text recognition (Tesseract) or an optional **document AI** – an OCR or vision model, e.g. **Mistral OCR**, a model at IONOS or in Ollama
+- **AI assistant** (optional): use multiple provider profiles, choose one per next chat message, configure request timeouts, discover model IDs, and optionally disable thinking for Ollama; ask questions about your contracts or upload a contract or invoice and let it propose the new contract – changes only after your approval. Supports Claude, **Mistral AI**, OpenAI, OpenAI-compatible providers and **Ollama**; scans and photos use local text recognition or an optional document AI.
 - **Backup and import** of all data and files as a single ZIP file (without passwords), in the app or on the command line; backups of older versions (0.1.0 and later) can be imported
 - **Single sign-on** with the Synology SSO Server (OpenID Connect), local login stays available
 - **Paperless-ngx** via its API: Paperless documents open inside Priscoma (for everyone who may read the contract), uploads can be transferred to Paperless with tags and correspondent – or simple links only

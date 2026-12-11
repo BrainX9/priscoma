@@ -45,6 +45,7 @@ class ReaderConfig:
     kind: str = "vision"
     timeout: int = 120
     max_retries: int = 1
+    thinking_off: bool = False
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class AIConfig:
     max_retries: int = 2
     # Dokument-KI für Scans und Fotos, None = nur lokale Texterkennung
     reader: "ReaderConfig | None" = None
+    thinking_off: bool = False
 
 
 def merge_reader(site, provider, base_url, api_key, timeout=120):
@@ -149,7 +151,8 @@ def _profile_config(profile, base, document):
             provider=document.provider, model=document.model.strip(),
             base_url=document.base_url.strip() or DEFAULT_URLS.get(document.provider, ""),
             api_key=document.api_key, kind=document.reader_kind,
-            timeout=base.timeout, max_retries=1,
+            timeout=document.timeout_seconds or base.timeout, max_retries=1,
+            thinking_off=document.thinking_off,
         )
     else:
         reader = base.reader
@@ -162,7 +165,8 @@ def _profile_config(profile, base, document):
     return AIConfig(
         enabled=base.enabled, provider=profile.provider, model=profile.model.strip(),
         base_url=profile.base_url.strip() or DEFAULT_URLS.get(profile.provider, ""),
-        api_key=profile.api_key, prompt=base.prompt, timeout=base.timeout,
+        api_key=profile.api_key, prompt=base.prompt,
+        thinking_off=profile.thinking_off, timeout=profile.timeout_seconds or base.timeout,
         max_retries=base.max_retries, reader=reader,
     )
 

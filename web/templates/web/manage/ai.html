@@ -76,10 +76,12 @@
         <div class="col-md-6">{% include "web/includes/field.html" with field=profile_form.name %}</div>
         <div class="col-md-6">{% include "web/includes/field.html" with field=profile_form.kind %}</div>
         <div class="col-md-6">{% include "web/includes/field.html" with field=profile_form.provider %}</div>
-        <div class="col-md-6" data-model-field>{% include "web/includes/field.html" with field=profile_form.model %}</div>
+        <div class="col-md-6" data-model-field>{% include "web/includes/field.html" with field=profile_form.model %}{% if profile_form.model.field.widget.attrs.list %}<datalist id="ai-model-options"></datalist><button class="btn btn-sm btn-outline-secondary mt-1" type="button" id="fetch-ai-models">{% translate "Load available models" %}</button><span id="ai-model-status" class="small ms-2" role="status" aria-live="polite"></span>{% endif %}</div>
         <div class="col-md-6" data-base-url-field>{% include "web/includes/field.html" with field=profile_form.base_url %}</div>
         <div class="col-md-6" data-api-key-field>{% include "web/includes/field.html" with field=profile_form.api_key %}{% if profile_form.clear_api_key %}<div class="form-check mt-n2 mb-3">{{ profile_form.clear_api_key }}<label class="form-check-label" for="{{ profile_form.clear_api_key.id_for_label }}">{{ profile_form.clear_api_key.label }}</label></div>{% endif %}</div>
         <div class="col-md-6" data-reader-kind-field>{% include "web/includes/field.html" with field=profile_form.reader_kind %}</div>
+        <div class="col-md-6">{% include "web/includes/field.html" with field=profile_form.timeout_seconds %}</div>
+        {% if profile_form.thinking_off %}<div class="col-md-6" data-thinking-field><div class="form-check mb-3">{{ profile_form.thinking_off }}<label class="form-check-label" for="{{ profile_form.thinking_off.id_for_label }}">{{ profile_form.thinking_off.label }}</label></div><div class="form-text">{% translate "Ollama only. Uses reasoning_effort=none where supported by the configured OpenAI-compatible endpoint." %}</div></div>{% endif %}
         <div class="col-12"><div class="form-check mb-3">{{ profile_form.is_default }}<label class="form-check-label" for="{{ profile_form.is_default.id_for_label }}">{{ profile_form.is_default.label }}</label></div></div>
       </div>
       <p class="small text-body-secondary">{% translate "API keys are never displayed or included in backups. Leave an existing key blank to keep it." %}</p>
@@ -134,6 +136,8 @@
       form.querySelector("[data-base-url-field]").classList.toggle("d-none", isChatGPT);
       form.querySelector("[data-api-key-field]").classList.toggle("d-none", isChatGPT);
       form.querySelector("[data-reader-kind-field]").classList.toggle("d-none", !isDocument);
+      var thinkingField = form.querySelector("[data-thinking-field]");
+      if (thinkingField) thinkingField.classList.toggle("d-none", provider.value !== "ollama" || kind.value === "embedding");
       var holder = form.querySelector("[data-model-field]");
       var control = holder.querySelector('[name="model"]');
       if (isChatGPT && control.tagName !== "SELECT") {
@@ -153,6 +157,26 @@
       }
     }
     provider.addEventListener("change", update); kind.addEventListener("change", update); update();
+    var fetchButton = document.getElementById("fetch-ai-models");
+    if (fetchButton) fetchButton.addEventListener("click", async function () {
+      var status = document.getElementById("ai-model-status");
+      var data = new FormData(form);
+      data.set("action", "fetch_models");
+      status.textContent = "{% filter escapejs %}{% translate 'Loading models…' %}{% endfilter %}";
+      fetchButton.disabled = true;
+      try {
+        var response = await fetch(form.action, {method: "POST", body: data,
+          headers: {"X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    "X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin"});
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || "{% filter escapejs %}{% translate 'Could not load models.' %}{% endfilter %}");
+        var list = document.getElementById("ai-model-options");
+        list.replaceChildren();
+        result.models.forEach(function (name) { var option = document.createElement("option"); option.value = name; list.appendChild(option); });
+        status.textContent = result.models.length ? result.models.length + " {% filter escapejs %}{% translate 'models loaded.' %}{% endfilter %}" : "{% filter escapejs %}{% translate 'No models found; enter a model manually.' %}{% endfilter %}";
+      } catch (error) { status.textContent = error.message; }
+      finally { fetchButton.disabled = false; }
+    });
   })();
 </script>
 {% endblock %}

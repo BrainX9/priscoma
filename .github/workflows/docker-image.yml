@@ -90,8 +90,6 @@ jobs:
           images: |
             ${{ env.DOCKERHUB_IMAGE }}
             ${{ env.GHCR_IMAGE }}
-            ${{ env.DOCKERHUB_IMAGE_OLD }}
-            ${{ env.GHCR_IMAGE_OLD }}
           # v0.3.0 -> 0.3.0, dazu latest
           flavor: latest=false
           tags: |
@@ -124,5 +122,34 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           pull: true
           build-args: APT_REFRESH=${{ github.run_id }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Namen und Tags des Legacy-Images
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: legacy-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.DOCKERHUB_IMAGE_OLD }}
+            ${{ env.GHCR_IMAGE_OLD }}
+          flavor: latest=false
+          tags: |
+            type=match,pattern=v(.*),group=1
+            type=raw,value=latest
+
+      - name: Legacy-Image mit Migrationshinweis veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.legacy-meta.outputs.tags }}
+          labels: ${{ steps.legacy-meta.outputs.labels }}
+          pull: true
+          build-args: |
+            APT_REFRESH=${{ github.run_id }}
+            PRISCOMA_LEGACY_IMAGE=1
           cache-from: type=gha
           cache-to: type=gha,mode=max

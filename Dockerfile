@@ -2,12 +2,15 @@
 
 FROM python:3.12-slim
 
+ARG PRISCOMA_LEGACY_IMAGE=0
+
 # Umgebungsvariablen. GUNICORN_CMD_ARGS enthält die Standardoptionen
 # für gunicorn und lässt sich in .env überschreiben.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PRISCOMA_IMAGE=1 \
-    GUNICORN_CMD_ARGS="--bind 0.0.0.0:8000 --workers 2 --timeout 60 --no-control-socket"
+    PRISCOMA_LEGACY_IMAGE=${PRISCOMA_LEGACY_IMAGE} \
+    GUNICORN_CMD_ARGS="--bind 0.0.0.0:8000 --workers 2 --timeout 300 --no-control-socket"
 
 # Arbeitsverzeichnis
 WORKDIR /app

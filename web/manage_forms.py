@@ -266,6 +266,9 @@ class AISettingsForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class AIConfigurationForm(BootstrapFormMixin, forms.ModelForm):
+    timeout_seconds = forms.IntegerField(label=_("Request timeout (seconds)"), min_value=1, max_value=280,
+                                         initial=120, required=False,
+                                         help_text=_("Leave blank to use the AI_TIMEOUT default (120 seconds). Maximum 280 seconds."))
     api_key = forms.CharField(label=_("API key"), required=False, max_length=500,
                               widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     clear_api_key = forms.BooleanField(label=_("Remove the stored API key"), required=False)
@@ -274,10 +277,12 @@ class AIConfigurationForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         from .models import AIConfiguration
         model = AIConfiguration
-        fields = ["name", "kind", "provider", "model", "reader_kind", "base_url", "is_default"]
+        fields = ["name", "kind", "provider", "model", "reader_kind", "base_url", "timeout_seconds",
+                  "thinking_off", "is_default"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from django.conf import settings
         from assistant.chatgpt_auth import ChatGPTConnection
         from .models import AIConfiguration, SiteSettings
 
@@ -293,6 +298,18 @@ class AIConfigurationForm(BootstrapFormMixin, forms.ModelForm):
                 label=_("model"), choices=[(model["id"], model["label"]) for model in self.chatgpt_models],
                 required=True,
             )
+        else:
+            self.fields["model"].widget.attrs["list"] = "ai-model-options"
+            self.fields["model"].widget.attrs["autocomplete"] = "off"
+        if provider != "ollama" or kind == AIConfiguration.Kind.EMBEDDING:
+            self.fields.pop("thinking_off")
+        if (self.instance.pk and self.instance.timeout_seconds is None) or not self.instance.pk:
+            # Preserve a legacy AI_TIMEOUT override even when it exceeds the
+            # new profile cap; blank means continue using that global value.
+            self.initial["timeout_seconds"] = settings.AI_TIMEOUT if settings.AI_TIMEOUT <= 280 else None
+        self.fields["timeout_seconds"].help_text = _(
+            "Leave blank to use the AI_TIMEOUT default (%(seconds)s seconds). Maximum 280 seconds."
+        ) % {"seconds": settings.AI_TIMEOUT}
         if self.instance.pk and self.instance.api_key:
             self.fields["api_key"].help_text = _("A key is stored. Leave empty to keep it.")
         else:
@@ -326,6 +343,8 @@ class AIConfigurationForm(BootstrapFormMixin, forms.ModelForm):
         return cleaned
 
     def save(self, commit=True):
+        if self.cleaned_data.get("provider") != "ollama" or self.cleaned_data.get("kind") == "embedding":
+            self.instance.thinking_off = False
         if self.cleaned_data.get("api_key"):
             self.instance.api_key = self.cleaned_data["api_key"]
         elif self.cleaned_data.get("clear_api_key"):

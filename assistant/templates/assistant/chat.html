@@ -34,10 +34,18 @@
               {% if conversation %}hx-post="{% url 'assistant_conversation' conversation.pk %}" hx-target="#chat-messages" hx-swap="outerHTML" hx-encoding="multipart/form-data"
               hx-on::after-request="if (event.detail.successful) { this.querySelector('[name=text]').value = ''; var file = this.querySelector('[name=file]'); if (file) { file.value = ''; } var label = this.querySelector('.chat-file-name'); if (label) { label.textContent = ''; } }"{% endif %}>
           {% csrf_token %}
-          {% if ai_configurations %}<div class="mb-2">
-            {% include "web/includes/field.html" with field=form.ai_configuration %}
+          {% if ai_configurations %}<fieldset class="mb-2">
+            <legend class="form-label small">{% translate "Choose an AI configuration for your next message" %}</legend>
+            <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-label="{% translate 'AI configuration' %}">
+              <input class="btn-check" type="radio" name="ai_configuration" id="ai-config-default" value="" {% if not form.initial.ai_configuration %}checked{% endif %}>
+              <label class="btn btn-sm btn-outline-primary" for="ai-config-default">{% translate "Default configuration" %}</label>
+              {% for profile in ai_configurations %}
+              <input class="btn-check" type="radio" name="ai_configuration" id="ai-config-{{ profile.pk }}" value="{{ profile.pk }}" {% if form.initial.ai_configuration == profile.pk|stringformat:"s" or conversation and conversation.ai_configuration_id == profile.pk %}checked{% endif %}>
+              <label class="btn btn-sm btn-outline-primary text-truncate" style="max-width: 100%" for="ai-config-{{ profile.pk }}">{{ profile.name }}</label>
+              {% endfor %}
+            </div>
             {% if chatgpt_shared_usage %}<div class="alert alert-warning small mt-2 mb-0" role="note">{% blocktranslate %}All AI requests from Priscoma users run through the connected ChatGPT account and count toward its usage limits. Users cannot connect their own ChatGPT accounts.{% endblocktranslate %}</div>{% endif %}
-          </div>{% endif %}
+          </fieldset>{% endif %}
           <label class="visually-hidden" for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
           <div class="d-flex gap-2 align-items-end">
             {% if form.file %}

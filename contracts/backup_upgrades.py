@@ -334,6 +334,15 @@ VERSIONS = (
             "web": ["0014_chatgpt_ext_agent_host_id_urn"],
             "assistant": ["0005_ai_profiles"],
         },
+        no_changes,
+    ),
+    BackupVersion(
+        "0.17.0",
+        {
+            "contracts": ["0019_notice_period"],
+            "web": ["0015_ai_profile_runtime_options"],
+            "assistant": ["0005_ai_profiles"],
+        },
     ),
 )
 

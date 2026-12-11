@@ -108,6 +108,12 @@ ENTRIES = (
         Item(_("Single sign-on settings now preserve provider endpoint paths, including trailing slashes."),
              superuser_only=True),
     )),
+    Entry("0.17.0", _("More control over AI requests"), (
+        Item(_("Set a request timeout and, for Ollama, turn off model thinking per AI configuration."), superuser_only=True),
+        Item(_("Load available provider models into a searchable list, or enter a model manually."), superuser_only=True),
+        Item(_("Choose the AI configuration for your next assistant message without losing the conversation.")),
+        Item(_("Administrators using the legacy Contracts Manager image see migration guidance."), superuser_only=True),
+    )),
 )
 
 

@@ -34,6 +34,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from django.utils.translation import gettext as _
 from io import BytesIO
 
 from .providers import ProviderError, _error_text
@@ -159,13 +160,19 @@ def transcribe(image, reader):
     # Ein reines OCR-Modell bekommt nur das Bild, jedes andere zusätzlich die Anweisung
     content = [picture] if reader.kind == "ocr" else [{"type": "text", "text": PROMPT}, picture]
     try:
-        response = client.chat.completions.create(
-            model=reader.model, messages=[{"role": "user", "content": content}],
-            max_tokens=MAX_TOKENS, temperature=0,
-        )
+        kwargs = {
+            "model": reader.model, "messages": [{"role": "user", "content": content}],
+            "max_tokens": MAX_TOKENS, "temperature": 0,
+        }
+        if reader.thinking_off and reader.provider == "ollama":
+            kwargs["reasoning_effort"] = "none"
+        response = client.chat.completions.create(**kwargs)
     except openai.APIError as error:
         raise ProviderError(_error_text(error, reader.api_key)) from error
-    return (response.choices[0].message.content or "").strip()
+    choices = getattr(response, "choices", None) or []
+    if not choices or not getattr(choices[0], "message", None):
+        raise ProviderError(_("The document AI provider returned an invalid or empty response."))
+    return (choices[0].message.content or "").strip()
 
 
 def read_pages(images, reader):

@@ -6,6 +6,7 @@
   <div>
     <h1 class="h3 mb-1">{% translate "System" %}</h1>
     <p class="text-body-secondary mb-0">Priscoma {{ version }}</p>
+    {% if legacy_image %}<div class="alert alert-info mt-3 mb-0" role="status">{% blocktranslate %}This installation uses the legacy Contracts Manager image. Switch the app and worker to the PRISCOMA image when updating; keep your existing database and media volumes and back up your data first.{% endblocktranslate %} <a href="https://github.com/BrainX9/contracts-manager/blob/main/docs/migration-contracts-manager-to-priscoma.md">{% translate "Read the image migration guide" %}</a></div>{% endif %}
   </div>
   {% if user.is_superuser %}
   <a class="btn btn-outline-secondary" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{% translate "Django administration" %}</a>

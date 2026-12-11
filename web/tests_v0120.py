@@ -177,4 +177,5 @@ class AptRefreshTest(SimpleTestCase):
 
     def test_workflow_sets_build_arg_and_pulls(self):
         self.assertEqual(self.workflow.count("build-args: APT_REFRESH=${{ github.run_id }}"), 2)
-        self.assertEqual(self.workflow.count("pull: true"), 2)
+        self.assertIn("PRISCOMA_LEGACY_IMAGE=1", self.workflow)
+        self.assertEqual(self.workflow.count("pull: true"), 3)

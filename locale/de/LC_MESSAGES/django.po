@@ -5384,3 +5384,127 @@ msgstr "OIDC-Endpunkt-URLs behalten ihre Pfade"
 #: web/whats_new.py
 msgid "Single sign-on settings now preserve provider endpoint paths, including trailing slashes."
 msgstr "Die Single-Sign-on-Einstellungen erhalten jetzt die Pfade der Anbieter-Endpunkte einschließlich abschließender Schrägstriche."
+
+#: assistant/templates/assistant/chat.html
+msgid "Choose an AI configuration for your next message"
+msgstr "KI-Konfiguration für die nächste Nachricht auswählen"
+
+#: web/manage_forms.py
+msgid "Request timeout (seconds)"
+msgstr "Zeitlimit der Anfrage (Sekunden)"
+
+#: web/manage_forms.py
+msgid "Leave blank to use the AI_TIMEOUT default (%(seconds)s seconds). Maximum 280 seconds."
+msgstr "Leer lassen, um den AI_TIMEOUT-Standardwert (%(seconds)s Sekunden) zu verwenden. Höchstens 280 Sekunden."
+
+#: web/models.py
+msgid "request timeout (seconds)"
+msgstr "Zeitlimit der Anfrage (Sekunden)"
+
+#: web/models.py
+msgid "disable thinking"
+msgstr "Denkmodus deaktivieren"
+
+#: web/templates/web/manage/ai.html
+msgid "Ollama only. Uses reasoning_effort=none where supported by the configured OpenAI-compatible endpoint."
+msgstr "Nur für Ollama. Verwendet reasoning_effort=none, wenn der konfigurierte OpenAI-kompatible Endpunkt dies unterstützt."
+
+#: web/templates/web/manage/ai.html
+msgid "Load available models"
+msgstr "Verfügbare Modelle laden"
+
+#: web/manage_views.py
+msgid "Model discovery is not available for this provider."
+msgstr "Für diesen Anbieter ist kein Modellabruf verfügbar."
+
+#: web/manage_views.py
+msgid "Could not load models. Check the API address and credentials, or enter the model manually."
+msgstr "Modelle konnten nicht geladen werden. Prüfe API-Adresse und Zugangsdaten oder gib das Modell manuell ein."
+
+#: web/templates/web/manage/ai.html
+msgid "Loading models…"
+msgstr "Modelle werden geladen …"
+
+#: web/templates/web/manage/ai.html
+msgid "Could not load models."
+msgstr "Modelle konnten nicht geladen werden."
+
+#: web/templates/web/manage/ai.html
+msgid "models loaded."
+msgstr "Modelle geladen."
+
+#: web/templates/web/manage/ai.html
+msgid "No models found; enter a model manually."
+msgstr "Keine Modelle gefunden; gib ein Modell manuell ein."
+
+#: web/templates/web/manage/system.html
+msgid "This installation uses the legacy Contracts Manager image. Switch the app and worker to the PRISCOMA image when updating; keep your existing database and media volumes and back up your data first."
+msgstr "Diese Installation verwendet das alte Contracts-Manager-Image. Stelle beim Update App und Worker auf das PRISCOMA-Image um. Behalte vorhandene Datenbank- und Medien-Volumes bei und sichere vorher deine Daten."
+
+#: web/templates/web/manage/system.html
+msgid "Read the image migration guide"
+msgstr "Migrationsanleitung zum Image lesen"
+
+#: assistant/providers.py
+msgid "The AI provider request timed out. Increase this profile's timeout or check the provider."
+msgstr "Zeitüberschreitung bei der KI-Anfrage. Erhöhe das Zeitlimit dieses Profils oder prüfe den Anbieter."
+
+#: assistant/providers.py
+msgid "Could not connect to the AI provider. Check the API address and network connection."
+msgstr "Verbindung zum KI-Anbieter fehlgeschlagen. Prüfe API-Adresse und Netzwerkverbindung."
+
+#: assistant/providers.py
+msgid "The AI provider rejected the credentials or access. Check the API key and account permissions."
+msgstr "Der KI-Anbieter hat Zugangsdaten oder Zugriff abgelehnt. Prüfe API-Schlüssel und Kontoberechtigungen."
+
+#: assistant/providers.py
+msgid "The requested model or provider endpoint was not found. Check the model ID and API address."
+msgstr "Das angeforderte Modell oder der Anbieter-Endpunkt wurde nicht gefunden. Prüfe Modell-ID und API-Adresse."
+
+#: assistant/providers.py
+msgid "The AI provider rejected the request (HTTP %(status)s). Check model capabilities and request settings."
+msgstr "Der KI-Anbieter hat die Anfrage abgelehnt (HTTP %(status)s). Prüfe Modellfunktionen und Anfrageeinstellungen."
+
+#: assistant/providers.py
+msgid "The AI provider returned an invalid or empty response."
+msgstr "Der KI-Anbieter hat eine ungültige oder leere Antwort zurückgegeben."
+
+#: assistant/vision.py
+msgid "The document AI provider returned an invalid or empty response."
+msgstr "Der Anbieter der Dokument-KI hat eine ungültige oder leere Antwort zurückgegeben."
+
+#: assistant/selftest.py
+msgid "Ollama: the model may still be loading; increase the profile timeout or use a smaller model."
+msgstr "Ollama: Das Modell wird möglicherweise noch geladen. Erhöhe das Zeitlimit oder verwende ein kleineres Modell."
+
+#: assistant/selftest.py
+msgid "Ollama usually does not require an API key; check any proxy authentication settings."
+msgstr "Ollama benötigt normalerweise keinen API-Schlüssel. Prüfe gegebenenfalls die Authentifizierung des Proxys."
+
+#: assistant/selftest.py
+msgid "Ollama: pull the model first with ollama pull <model>."
+msgstr "Ollama: Lade das Modell zuerst mit ollama pull <model> herunter."
+
+#: assistant/selftest.py
+msgid "Ollama: check that it is running, listens on the network (OLLAMA_HOST=0.0.0.0), and is reachable at %(url)s."
+msgstr "Ollama: Prüfe, ob es läuft, im Netzwerk lauscht (OLLAMA_HOST=0.0.0.0) und unter %(url)s erreichbar ist."
+
+#: web/whats_new.py
+msgid "More control over AI requests"
+msgstr "Mehr Kontrolle über KI-Anfragen"
+
+#: web/whats_new.py
+msgid "Set a request timeout and, for Ollama, turn off model thinking per AI configuration."
+msgstr "Lege pro KI-Konfiguration ein Zeitlimit fest und deaktiviere für Ollama den Denkmodus."
+
+#: web/whats_new.py
+msgid "Load available provider models into a searchable list, or enter a model manually."
+msgstr "Lade verfügbare Anbietermodelle in eine durchsuchbare Liste oder gib ein Modell manuell ein."
+
+#: web/whats_new.py
+msgid "Choose the AI configuration for your next assistant message without losing the conversation."
+msgstr "Wähle die KI-Konfiguration für die nächste Assistentennachricht, ohne den Gesprächsverlauf zu verlieren."
+
+#: web/whats_new.py
+msgid "Administrators using the legacy Contracts Manager image see migration guidance."
+msgstr "Administratoren des alten Contracts-Manager-Images erhalten einen Migrationshinweis."

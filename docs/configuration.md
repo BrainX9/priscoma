@@ -352,6 +352,8 @@ Things to check:
 - **Ollama must listen on the network.** By default it only accepts connections from its own computer. Set `OLLAMA_HOST=0.0.0.0` where Ollama runs (see the Ollama documentation) and allow port `11434` only for your local network. Ollama has no login of its own; never expose it to the internet.
 - **Use a model that supports tools** (function calling), for example `qwen3` or `llama3.1`; the assistant does not work without. The **Test** button shows whether the model calls the test tool.
 - **Pull the model first** (`ollama pull <model>`). A model that is not loaded yet makes the first answer slow; raise `AI_TIMEOUT` ([advanced variable](variables.md#advanced)) if the first request times out.
+- In **Administration › AI settings**, each AI profile can override the request timeout (1–280 seconds); an empty value keeps the global `AI_TIMEOUT` fallback. Ollama profiles also offer **Disable thinking**. Priscoma sends `reasoning_effort: none` through the OpenAI-compatible endpoint when enabled. Ollama documents its OpenAI-compatible endpoint, but does not currently list this parameter in its compatibility reference; confirm support with your Ollama version or proxy.
+- **Load available models** queries the provider's model-list endpoint with the address and credentials currently entered in the profile form. You can search the returned list through the model field or type a model ID manually. Discovery is optional and has an eight-second timeout.
 - Small models answer more simply and make more mistakes with documents than Claude or GPT. Uploaded files are not sent to the main model; the assistant uses the recognised text. For scans and photos you can let a vision model in Ollama read them, see [Scans and photos](#scans-and-photos-document-ai).
 
 ### Scans and photos (document AI)
@@ -386,6 +388,7 @@ How it works: when an uploaded file has no text, the worker turns its pages into
 Under **Administration › AI settings** – without a restart:
 
 - **Connection:** on/off, provider (Claude, Mistral AI, OpenAI, Ollama or an OpenAI-compatible provider such as the IONOS AI Model Hub), model, address of the API and API key.
+- Multiple profiles are supported. Set timeout and (for Ollama) thinking behavior separately for language and document AI. In the assistant chat, choose a profile for the next message; changing it preserves the conversation, and an in-flight answer is not switched.
 - **API key:** it is stored in the database, never shown again and never written to a backup file. Leave the field empty to keep the stored key. An import keeps the key of the installation.
 - **System prompt:** the window shows the text that tells the assistant who it is and how it should answer. Change it as you like; *Reset system prompt to default* brings back the built-in text. A few fixed rules are always added and cannot be edited (answer in the language of the user, never delete anything, changes only as proposals the user approves); the page shows them. A changed prompt applies to new conversations, existing ones keep theirs.
 - **Test:** checks the values you entered *before* saving them. It sends a few short requests to the provider.

@@ -296,6 +296,46 @@ class AssistantPagesTest(TestCase):
         self.assertContains(page, "Welche Verträge habe ich?")
         self.assertContains(page, 'hx-trigger="every 2s"')
 
+    def test_selected_configuration_is_saved_for_next_turn_and_other_profiles_are_available(self):
+        from . import config
+        from web.models import AIConfiguration
+
+        first = AIConfiguration.objects.create(name="LLM one", kind="llm", provider="openai", model="model-one")
+        second = AIConfiguration.objects.create(name="LLM two", kind="llm", provider="ollama", model="model-two")
+        self.client.force_login(self.anna)
+        with patch("assistant.views.queue_answer"):
+            self.client.post(self.url, {"text": "hello", "ai_configuration": str(first.pk)})
+        conversation = Conversation.objects.get()
+        self.assertEqual(conversation.ai_configuration_id, first.pk)
+        self.assertEqual(config.conversation_config(conversation).model, "model-one")
+        page = self.client.get(reverse("assistant_conversation", args=[conversation.pk]))
+        self.assertContains(page, f'value="{second.pk}"')
+        conversation.status = "idle"
+        conversation.save(update_fields=["status"])
+        with patch("assistant.views.queue_answer"):
+            self.client.post(reverse("assistant_conversation", args=[conversation.pk]),
+                             {"text": "switch", "ai_configuration": str(second.pk)})
+        conversation.refresh_from_db()
+        self.assertEqual(conversation.ai_configuration_id, second.pk)
+        selected = config.conversation_config(conversation)
+        self.assertEqual((selected.provider, selected.model), ("ollama", "model-two"))
+        self.assertContains(self.client.get(reverse("assistant_conversation", args=[conversation.pk])),
+                            f'value="{second.pk}" checked')
+
+    def test_switch_during_running_answer_does_not_change_config_or_queue_again(self):
+        from web.models import AIConfiguration
+
+        first = AIConfiguration.objects.create(name="Running one", kind="llm", provider="openai", model="model-one")
+        second = AIConfiguration.objects.create(name="Running two", kind="llm", provider="ollama", model="model-two")
+        conversation = Conversation.objects.create(user=self.anna, ai_configuration=first, status="running")
+        self.client.force_login(self.anna)
+        with patch("assistant.views.queue_answer") as queue:
+            self.client.post(reverse("assistant_conversation", args=[conversation.pk]),
+                             {"text": "switch", "ai_configuration": str(second.pk)})
+        queue.assert_not_called()
+        conversation.refresh_from_db()
+        self.assertEqual(conversation.ai_configuration_id, first.pk)
+
     def test_reply_shown_and_polling_stops(self):
         conversation = Conversation.objects.create(user=self.anna, title="Test")
         Message.objects.create(conversation=conversation, role="user", content="Frage")

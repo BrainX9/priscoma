@@ -228,14 +228,19 @@ def check_file(config):
     })
 
 
-def ollama_hint(config):
+def ollama_hint(config, error=None):
     """Mögliche Ursachen bei einem Fehler mit Ollama (Version 0.5.0), sonst leer."""
     if config.provider != OLLAMA:
         return ""
+    if error and "timed out" in str(error).lower():
+        return " " + _("Ollama: the model may still be loading; increase the profile timeout or use a smaller model.")
+    if error and ("credentials" in str(error).lower() or "access" in str(error).lower()):
+        return " " + _("Ollama usually does not require an API key; check any proxy authentication settings.")
+    if error and "model" in str(error).lower() and "not found" in str(error).lower():
+        return " " + _("Ollama: pull the model first with ollama pull <model>.")
     return " " + _(
-        "Ollama: check that it is running, that it listens on the network (OLLAMA_HOST=0.0.0.0), that "
-        "the container can reach %(url)s and that the model “%(model)s” has been pulled."
-    ) % {"url": config.base_url or "–", "model": config.model}
+        "Ollama: check that it is running, listens on the network (OLLAMA_HOST=0.0.0.0), and is reachable at %(url)s."
+    ) % {"url": config.base_url or "–"}
 
 
 CHECKS = {
@@ -253,7 +258,7 @@ def run_step(step, config, timeout=TEST_TIMEOUT):
     except RefusalError:
         return StepResult(step, FAILED, _("The model refused the test request."))
     except ProviderError as error:
-        return StepResult(step, FAILED, f"{error}{ollama_hint(config)}")
+        return StepResult(step, FAILED, f"{error}{ollama_hint(config, error)}")
     except Exception as error:  # z. B. ungültige Adresse
         logger.exception("KI-Test fehlgeschlagen (%s)", step)
         return StepResult(step, FAILED, f"{type(error).__name__}{ollama_hint(config)}")

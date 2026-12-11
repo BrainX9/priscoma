@@ -23,6 +23,7 @@ import json
 from dataclasses import dataclass, field
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from .config import current
 
@@ -144,6 +145,8 @@ class OpenAIProvider:
             "model": self.model,
             "messages": self.convert_messages(system, messages, mistral=self.config.provider == "mistral"),
         }
+        if self.config.provider == "ollama" and self.config.thinking_off:
+            kwargs["reasoning_effort"] = "none"
         if tools:
             kwargs["tools"] = self.convert_tools(tools)
             if not allow_tools:
@@ -152,7 +155,10 @@ class OpenAIProvider:
             response = self.client.chat.completions.create(**kwargs)
         except openai.APIError as error:
             raise ProviderError(_error_text(error, self.config.api_key)) from error
-        message = response.choices[0].message
+        choices = getattr(response, "choices", None) or []
+        if not choices or not getattr(choices[0], "message", None):
+            raise ProviderError(_("The AI provider returned an invalid or empty response."))
+        message = choices[0].message
         calls = [
             {"id": call.id, "name": call.function.name, "arguments": _parse_arguments(call.function.arguments)}
             for call in (message.tool_calls or [])
@@ -478,6 +484,19 @@ def _error_text(error, api_key=""):
     Kurze Fehlermeldung ohne Zugangsdaten (Status und Text des Anbieters).
     """
     status = getattr(error, "status_code", None)
+    name = type(error).__name__
+    if name in {"APITimeoutError", "TimeoutError"}:
+        return _("The AI provider request timed out. Increase this profile's timeout or check the provider.")
+    if name in {"APIConnectionError", "ConnectError"}:
+        return _("Could not connect to the AI provider. Check the API address and network connection.")
+    if name in {"AuthenticationError", "PermissionDeniedError"} or status in {401, 403}:
+        return _("The AI provider rejected the credentials or access. Check the API key and account permissions.")
+    if name == "NotFoundError" or status == 404:
+        return _("The requested model or provider endpoint was not found. Check the model ID and API address.")
+    if name in {"BadRequestError", "UnprocessableEntityError"} or status in {400, 422}:
+        return _("The AI provider rejected the request (HTTP %(status)s). Check model capabilities and request settings.") % {
+            "status": status or "?",
+        }
     message = getattr(error, "message", None) or str(error)
     message = message.replace(api_key, "***") if api_key else message
     return f"{status}: {message}" if status else message

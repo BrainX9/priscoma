@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.core.validators import MaxValueValidator
 from django.utils.translation import gettext_lazy as _
 
 
@@ -229,6 +230,9 @@ class AIConfiguration(models.Model):
                                    choices=SiteSettings.READER_KIND_CHOICES, default="vision")
     base_url = models.CharField(_("address of the API (base URL)"), max_length=500, blank=True)
     api_key = models.CharField(_("API key"), max_length=500, blank=True)
+    timeout_seconds = models.PositiveSmallIntegerField(_("request timeout (seconds)"), null=True, blank=True,
+                                                       validators=[MaxValueValidator(280)])
+    thinking_off = models.BooleanField(_("disable thinking"), default=False)
     is_default = models.BooleanField(_("default configuration"), default=False)
     SECRET_FIELDS = ("api_key",)
 
@@ -237,7 +241,9 @@ class AIConfiguration(models.Model):
         verbose_name = _("AI configuration")
         verbose_name_plural = _("AI configurations")
         constraints = [models.UniqueConstraint(fields=["kind"], condition=Q(is_default=True),
-                                                name="unique_default_ai_configuration_per_kind")]
+                                                name="unique_default_ai_configuration_per_kind"),
+                       models.CheckConstraint(condition=Q(timeout_seconds__isnull=True) | Q(timeout_seconds__lte=280),
+                                              name="ai_profile_timeout_at_most_280")]
 
     def __str__(self):
         return f"{self.name} ({self.provider}: {self.model})"

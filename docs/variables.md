@@ -60,7 +60,7 @@ and run `docker compose up -d` again. Write a `$` in a value as `$$`. The publis
 | `GUNICORN_CMD_ARGS` | see image | Replaces the gunicorn options of the image (bind address, workers, timeout). |
 | `BACKUP_DIR`, `BACKUP_RETENTION_DAYS` | – | Only for `scripts/backup.sh` (installations with a repository): target folder and days to keep database dumps. |
 
-Set by the Compose file or the image, not by you: `DATABASE_URL` (built from the `POSTGRES_*` values if missing), `MEDIA_ROOT` (`/app/media`) and `CONFIG_DIR` (`/config`, the folder `config`).
+Set by the Compose file or the image, not by you: `DATABASE_URL` (built from the `POSTGRES_*` values if missing), `MEDIA_ROOT` (`/app/media`), `CONFIG_DIR` (`/config`, the folder `config`) and `PRISCOMA_LEGACY_IMAGE` (build metadata used only to show the migration notice in legacy image aliases).
 
 ## Archived
 

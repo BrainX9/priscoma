@@ -25,7 +25,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -491,6 +491,7 @@ class SystemView(ManageMixin, View):
         return {
             "settings_form": settings_form or SiteSettingsForm(instance=SiteSettings.load()),
             "version": settings.APP_VERSION,
+            "legacy_image": settings.PRISCOMA_LEGACY_IMAGE,
             # Version 0.8.0: ALLOWED_HOSTS ist optional, aber empfohlen
             "allowed_hosts_set": getattr(settings, "ALLOWED_HOSTS_SET", True),
             "update": self.update_info() if self.request.user.is_superuser else None,
@@ -653,6 +654,33 @@ class AISettingsView(ManageMixin, View):
             request.session["chatgpt_auth_flow"] = str(flow.pk)
             request.session["chatgpt_authorize_url"] = authorize_url
             return redirect("manage_ai")
+        if action == "fetch_models":
+            provider = request.POST.get("provider", "")
+            base_url = request.POST.get("base_url", "").strip().rstrip("/")
+            api_key = request.POST.get("api_key", "")
+            if provider not in {"openai", "ollama", "mistral", "anthropic"}:
+                return JsonResponse({"error": str(_("Model discovery is not available for this provider."))}, status=400)
+            try:
+                from django.core.validators import URLValidator
+                if base_url:
+                    URLValidator(schemes=["http", "https"])(base_url)
+                if provider == "anthropic":
+                    import anthropic
+                    client = anthropic.Anthropic(api_key=api_key or "none", base_url=base_url or None,
+                                                 timeout=8, max_retries=0)
+                    models = [item.id for item in client.models.list(limit=100)]
+                else:
+                    import openai
+                    defaults = {"ollama": "http://host.docker.internal:11434/v1",
+                                "mistral": "https://api.mistral.ai/v1"}
+                    client = openai.OpenAI(api_key=api_key or "none", base_url=base_url or defaults.get(provider),
+                                           timeout=8, max_retries=0)
+                    models = [item.id for item in client.models.list()]
+                models = sorted({str(item)[:200] for item in models if item})[:500]
+                return JsonResponse({"models": models})
+            except Exception:
+                # Provider exceptions may contain a URL or request details; never return them to the browser.
+                return JsonResponse({"error": str(_("Could not load models. Check the API address and credentials, or enter the model manually."))}, status=502)
         if action == "finish_chatgpt_auth":
             flow_id = request.POST.get("flow_id", "")
             if not flow_id or flow_id != request.session.get("chatgpt_auth_flow"):

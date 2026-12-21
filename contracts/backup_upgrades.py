@@ -343,6 +343,15 @@ VERSIONS = (
             "web": ["0015_ai_profile_runtime_options"],
             "assistant": ["0005_ai_profiles"],
         },
+        no_changes,
+    ),
+    BackupVersion(
+        "0.17.1",
+        {
+            "contracts": ["0019_notice_period"],
+            "web": ["0015_ai_profile_runtime_options"],
+            "assistant": ["0006_ai_test_jobs"],
+        },
     ),
 )
 

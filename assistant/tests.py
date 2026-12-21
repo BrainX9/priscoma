@@ -1,5 +1,6 @@
 """Tests für den KI-Assistenten (Version 0.8a), ohne Aufrufe beim Anbieter."""
 
+import dataclasses
 import json
 import tempfile
 from decimal import Decimal
@@ -906,6 +907,72 @@ class SelfTestTest(TestCase):
         self.assertEqual((result.status, result.detail), ("failed", "401: wrong key"))
         result, _fake = self.run_step("connection", [Reply(text="")])
         self.assertEqual(result.status, "failed")
+
+
+    def test_config_is_encrypted_and_expires(self):
+        from . import ai_test_security
+
+        secret = "sk-test-secret"
+        ciphertext = ai_test_security.encrypt_config(secret)
+        self.assertNotIn(secret, ciphertext)
+        self.assertEqual(ai_test_security.decrypt_config(ciphertext), secret)
+        with patch("assistant.ai_test_security.CONFIG_TTL_SECONDS", -1):
+            with self.assertRaises(ai_test_security.AITestConfigError):
+                ai_test_security.decrypt_config(ciphertext)
+
+    def test_job_runs_steps_with_profile_timeouts_and_clears_config(self):
+        from . import selftest
+        from .config import ReaderConfig
+        from .models import AITestJob
+
+        user = User.objects.create_superuser("ai-admin", "ai-admin@example.test", "passwort")
+        config = self.config()
+        config = dataclasses.replace(
+            config, timeout=280,
+            reader=ReaderConfig(
+                provider="ollama", model="vision-test", base_url="http://127.0.0.1:11434/v1",
+                api_key="sk-reader-secret", timeout=187,
+            ),
+        )
+        observed = []
+
+        def fake_step(step, used_config, timeout):
+            observed.append((step, used_config.timeout, timeout, used_config.reader.timeout))
+            return selftest.StepResult(step, selftest.OK, "ok")
+
+        with patch("assistant.selftest.queue_job_step") as queue, patch(
+                "assistant.selftest.run_step", side_effect=fake_step):
+            job = selftest.start_job(user, config)
+            self.assertNotIn("sk-reader-secret", job.encrypted_config)
+            self.assertEqual(queue.call_args.args, (job.pk,))
+            for _step in selftest.STEPS:
+                selftest.run_job_step(job.pk)
+                job.refresh_from_db()
+
+        self.assertEqual(job.status, AITestJob.Status.DONE)
+        self.assertEqual(job.encrypted_config, "")
+        self.assertEqual([row[0] for row in observed], list(selftest.STEPS))
+        self.assertEqual(observed[0][2], 280)
+        self.assertEqual(observed[3][2], 187)
+        self.assertEqual(observed[4][2], selftest.FILE_STEP_TIMEOUT)
+        self.assertEqual(len(job.results), len(selftest.STEPS))
+        self.assertEqual(queue.call_count, len(selftest.STEPS))
+
+    def test_failed_connection_stops_remaining_steps(self):
+        from . import selftest
+        from .models import AITestJob
+
+        user = User.objects.create_superuser("ai-admin-fail", "ai-admin-fail@example.test", "passwort")
+        with patch("assistant.selftest.queue_job_step"), patch(
+                "assistant.selftest.run_step",
+                return_value=selftest.StepResult("connection", selftest.FAILED, "offline")):
+            job = selftest.start_job(user, self.config())
+            selftest.run_job_step(job.pk)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, AITestJob.Status.DONE)
+        self.assertEqual([row["step"] for row in job.results], ["connection"])
+        self.assertEqual(job.encrypted_config, "")
 
     def test_tool_call(self):
         call = {"id": "c1", "name": "get_test_value", "arguments": {}}

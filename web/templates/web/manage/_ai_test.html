@@ -1,27 +1,46 @@
 {% load i18n %}
-{# Ergebnis des Tests der KI-Einstellungen (0.3.0); per HTMX Schritt für Schritt #}
+{# Ergebnis des KI-Konfigurationstests #}
 {% if invalid %}
 <div class="alert alert-danger py-2 mb-0" role="alert">{% translate "The test was not started: please correct the marked fields first (save shows the details)." %}</div>
-{% endif %}
-{% for result in results %}
+{% elif test_job_missing %}
+<div class="alert alert-warning py-2 mb-0" role="status">{% translate "This test is no longer available. Start it again." %}</div>
+{% elif test_job %}
+<div class="ai-test-job" data-job="{{ test_job.pk }}">
+  {% for result in test_job_results %}
+  <div class="d-flex gap-2 py-2 border-bottom ai-test-row" data-status="{{ result.status }}">
+    {% if result.status == "ok" %}<i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+    {% elif result.status == "skipped" %}<i class="bi bi-dash-circle text-body-secondary" aria-hidden="true"></i>
+    {% else %}<i class="bi bi-x-circle-fill text-danger" aria-hidden="true"></i>{% endif %}
+    <div>
+      <div class="fw-semibold">{{ result.label }}
+        <span class="badge {% if result.status == 'ok' %}text-bg-success{% elif result.status == 'skipped' %}text-bg-secondary{% else %}text-bg-danger{% endif %} ms-1">{% if result.status == "ok" %}{% translate "OK" %}{% elif result.status == "skipped" %}{% translate "Not available" %}{% else %}{% translate "Failed" %}{% endif %}</span>
+      </div>
+      <div class="small text-body-secondary text-break">{{ result.detail }}</div>
+    </div>
+  </div>
+  {% endfor %}
+  {% if test_job.status == "queued" or test_job.status == "running" %}
+  <div class="d-flex align-items-center gap-2 py-2 text-body-secondary"
+       hx-get="{% url 'manage_ai' %}?test_job={{ test_job.pk }}" hx-trigger="load delay:1s, every 3s"
+       hx-target="closest .ai-test-job" hx-swap="outerHTML" role="status" aria-live="polite">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+    {% blocktranslate with step=test_job_step_label %}Test running: {{ step }}. This can take several minutes for local models.{% endblocktranslate %}
+    <a class="small ms-2" href="{% url 'manage_ai' %}?test_job={{ test_job.pk }}">{% translate "Refresh status" %}</a>
+  </div>
+  {% elif test_job.status == "done" %}
+  <p class="small text-body-secondary mt-2 mb-0">{% translate "Test finished. Nothing was saved." %}</p>
+  {% else %}
+  <p class="small text-danger mt-2 mb-0">{% translate "The background test could not finish." %}</p>
+  {% endif %}
+</div>
+{% else %}
+{% if results %}{% for result in results %}
 <div class="d-flex gap-2 py-2 border-bottom ai-test-row" data-status="{{ result.status }}">
   {% if result.status == "ok" %}<i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
   {% elif result.status == "skipped" %}<i class="bi bi-dash-circle text-body-secondary" aria-hidden="true"></i>
   {% else %}<i class="bi bi-x-circle-fill text-danger" aria-hidden="true"></i>{% endif %}
-  <div>
-    <div class="fw-semibold">{{ result.label }}
-      <span class="badge {% if result.status == 'ok' %}text-bg-success{% elif result.status == 'skipped' %}text-bg-secondary{% else %}text-bg-danger{% endif %} ms-1">{% if result.status == "ok" %}{% translate "OK" %}{% elif result.status == "skipped" %}{% translate "Not available" %}{% else %}{% translate "Failed" %}{% endif %}</span>
-    </div>
-    <div class="small text-body-secondary text-break">{{ result.detail }}</div>
-  </div>
+  <div><div class="fw-semibold">{{ result.label }}</div><div class="small text-body-secondary text-break">{{ result.detail }}</div></div>
 </div>
-{% endfor %}
-{% if next_step %}
-<div class="d-flex align-items-center gap-2 py-2 text-body-secondary"
-     hx-post="{% url 'manage_ai' %}" hx-trigger="load" hx-include="#ai-form"
-     hx-vals='{"action": "test", "step": "{{ next_step }}"}' hx-target="this" hx-swap="outerHTML">
-  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ next_label }} …
-</div>
-{% elif done %}
-<p class="small text-body-secondary mt-2 mb-0">{% translate "Test finished. Nothing was saved." %}</p>
+{% endfor %}{% endif %}
+{% if done %}<p class="small text-body-secondary mt-2 mb-0">{% translate "Test finished. Nothing was saved." %}</p>{% endif %}
 {% endif %}

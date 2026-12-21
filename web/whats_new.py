@@ -114,6 +114,11 @@ ENTRIES = (
         Item(_("Choose the AI configuration for your next assistant message without losing the conversation.")),
         Item(_("Administrators using the legacy Contracts Manager image see migration guidance."), superuser_only=True),
     )),
+    Entry("0.17.1", _("Long-running AI configuration tests"), (
+        Item(_("AI configuration tests now run in the background and use the selected profiles' request timeouts."),
+             superuser_only=True),
+        Item(_("The test page shows progress while a local model reads scans and photos."), superuser_only=True),
+    )),
 )
 
 

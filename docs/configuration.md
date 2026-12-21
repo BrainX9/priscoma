@@ -391,7 +391,7 @@ Under **Administration › AI settings** – without a restart:
 - Multiple profiles are supported. Set timeout and (for Ollama) thinking behavior separately for language and document AI. In the assistant chat, choose a profile for the next message; changing it preserves the conversation, and an in-flight answer is not switched.
 - **API key:** it is stored in the database, never shown again and never written to a backup file. Leave the field empty to keep the stored key. An import keeps the key of the installation.
 - **System prompt:** the window shows the text that tells the assistant who it is and how it should answer. Change it as you like; *Reset system prompt to default* brings back the built-in text. A few fixed rules are always added and cannot be edited (answer in the language of the user, never delete anything, changes only as proposals the user approves); the page shows them. A changed prompt applies to new conversations, existing ones keep theirs.
-- **Test:** checks the values you entered *before* saving them. It sends a few short requests to the provider.
+- **Test:** checks the selected default profiles without saving settings. It runs in the background, uses each profile's request timeout, and shows progress while a slow local model responds. A step uses at most 280 seconds per provider request so it stays within the worker limit; the Claude file upload check uses up to 140 seconds for each of its two requests.
 
 | Test step | What it checks |
 |---|---|

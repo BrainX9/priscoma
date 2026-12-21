@@ -18,3 +18,10 @@ def answer_conversation(conversation_id):
 
 def queue_answer(conversation):
     async_task("assistant.tasks.answer_conversation", conversation.pk, group="assistant")
+
+
+def run_ai_test_step(job_id):
+    """Führt genau einen Prüfschritt der KI-Verwaltung im Worker aus."""
+    from .selftest import run_job_step
+
+    return run_job_step(job_id)

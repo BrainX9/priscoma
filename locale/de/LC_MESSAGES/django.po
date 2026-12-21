@@ -3854,6 +3854,82 @@ msgstr "Fehlgeschlagen"
 msgid "Test finished. Nothing was saved."
 msgstr "Test abgeschlossen. Es wurde nichts gespeichert."
 
+#: assistant/models.py
+msgid "queued"
+msgstr "Wartet"
+
+#: assistant/models.py
+msgid "running"
+msgstr "Läuft"
+
+#: assistant/models.py
+msgid "done"
+msgstr "Erledigt"
+
+#: web/templates/web/manage/_ai_test.html
+msgid "This test is no longer available. Start it again."
+msgstr "Dieser Test ist nicht mehr verfügbar. Starte ihn erneut."
+
+#: web/templates/web/manage/_ai_test.html
+msgid "Test running: %(step)s. This can take several minutes for local models."
+msgstr "Test läuft: %(step)s. Bei lokalen Modellen kann das einige Minuten dauern."
+
+#: web/templates/web/manage/_ai_test.html
+msgid "Refresh status"
+msgstr "Status aktualisieren"
+
+#: web/templates/web/manage/_ai_test.html
+msgid "The background test could not finish."
+msgstr "Der Hintergrundtest konnte nicht abgeschlossen werden."
+
+#: assistant/selftest.py
+msgid "The background test could not be started. Check that the worker is running."
+msgstr "Der Hintergrundtest konnte nicht gestartet werden. Prüfe, ob der Worker läuft."
+
+#: assistant/selftest.py
+msgid "The test expired before it could finish."
+msgstr "Der Test ist abgelaufen, bevor er abgeschlossen werden konnte."
+
+#: assistant/selftest.py
+msgid "The background test could not be continued. Start it again."
+msgstr "Der Hintergrundtest konnte nicht fortgesetzt werden. Starte ihn erneut."
+
+#: assistant/selftest.py
+msgid "The encrypted test settings could not be read. Start the test again."
+msgstr "Die verschlüsselten Testeinstellungen konnten nicht gelesen werden. Starte den Test erneut."
+
+#: web/manage_views.py
+msgid "The test expired. Start it again."
+msgstr "Der Test ist abgelaufen. Starte ihn erneut."
+
+#: web/manage_views.py
+msgid "The background worker did not finish this step. Check that the worker is running and try again."
+msgstr "Der Hintergrund-Worker hat diesen Schritt nicht abgeschlossen. Prüfe, ob er läuft, und versuche es erneut."
+
+#: assistant/models.py
+msgid "AI configuration test"
+msgstr "KI-Konfigurationstest"
+
+#: assistant/models.py
+msgid "AI configuration tests"
+msgstr "KI-Konfigurationstests"
+
+#: assistant/models.py
+msgid "current step"
+msgstr "aktueller Schritt"
+
+#: web/whats_new.py
+msgid "Long-running AI configuration tests"
+msgstr "Länger laufende KI-Konfigurationstests"
+
+#: web/whats_new.py
+msgid "AI configuration tests now run in the background and use the selected profiles' request timeouts."
+msgstr "KI-Konfigurationstests laufen jetzt im Hintergrund und verwenden die Zeitlimits der ausgewählten Profile."
+
+#: web/whats_new.py
+msgid "The test page shows progress while a local model reads scans and photos."
+msgstr "Die Testseite zeigt den Fortschritt an, während ein lokales Modell Scans und Fotos ausliest."
+
 #: web/templates/web/manage/_badges.html:2
 msgid "Superuser"
 msgstr "Superuser"

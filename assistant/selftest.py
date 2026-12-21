@@ -17,16 +17,21 @@ Zahl; gespeichert wird nichts.
 """
 
 import dataclasses
+import json
 import logging
 import secrets
 import tempfile
+from datetime import timedelta
 from dataclasses import dataclass
 from pathlib import Path
 
+from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import extraction, vision
-from .config import OLLAMA
+from . import ai_test_security, extraction, vision
+from .config import AIConfig, OLLAMA, ReaderConfig
+from .models import AITestJob
 from .providers import ProviderError, RefusalError, get_provider
 
 logger = logging.getLogger(__name__)
@@ -37,6 +42,10 @@ OK, FAILED, SKIPPED = "ok", "failed", "skipped"
 # Kürzer als die Zeitgrenze des Webservers (gunicorn, 60 Sekunden); der
 # Schritt "file" braucht zwei Anfragen
 TEST_TIMEOUT = 25
+JOB_TTL = timedelta(minutes=45)
+RESULT_TTL = timedelta(minutes=10)
+WORKER_TIMEOUT = 300
+FILE_STEP_TIMEOUT = (WORKER_TIMEOUT - 20) // 2
 
 TEST_TOOL = {
     "name": "get_test_value",
@@ -262,3 +271,113 @@ def run_step(step, config, timeout=TEST_TIMEOUT):
     except Exception as error:  # z. B. ungültige Adresse
         logger.exception("KI-Test fehlgeschlagen (%s)", step)
         return StepResult(step, FAILED, f"{type(error).__name__}{ollama_hint(config)}")
+
+
+def start_job(user, config):
+    """Speichert die Testkonfiguration verschlüsselt und reiht den ersten Schritt ein."""
+    from dataclasses import asdict
+
+    AITestJob.objects.filter(expires_at__lte=timezone.now()).delete()
+    with transaction.atomic():
+        job = AITestJob.objects.create(
+            user=user, current_step=STEPS[0], expires_at=timezone.now() + JOB_TTL,
+            encrypted_config=ai_test_security.encrypt_config(json.dumps(asdict(config))),
+        )
+        try:
+            queue_job_step(job.pk)
+        except Exception:
+            logger.exception("KI-Test konnte nicht gestartet werden")
+            job.status = AITestJob.Status.ERROR
+            job.encrypted_config = ""
+            job.results = [{"step": STEPS[0], "status": FAILED,
+                            "detail": str(_("The background test could not be started. Check that the worker is running."))}]
+            job.save(update_fields=["status", "encrypted_config", "results", "updated_at"])
+    return job
+
+
+def queue_job_step(job_id):
+    from django_q.tasks import async_task
+
+    async_task("assistant.tasks.run_ai_test_step", str(job_id), group="ai-selftest")
+
+
+def _config_from_job(job):
+    raw = json.loads(ai_test_security.decrypt_config(job.encrypted_config))
+    if raw.get("reader"):
+        raw["reader"] = ReaderConfig(**raw["reader"])
+    return AIConfig(**raw)
+
+
+def _step_timeout(step, config):
+    worker_safe = WORKER_TIMEOUT - 20
+    if step == "reader" and config.reader:
+        return min(max(1, config.reader.timeout), worker_safe)
+    if step == "file":
+        # This check makes two consecutive model calls; keep both within one worker run.
+        return min(max(1, config.timeout), FILE_STEP_TIMEOUT)
+    return min(max(1, config.timeout), worker_safe)
+
+
+def run_job_step(job_id):
+    """Führt genau einen Prüfschritt aus und reiht den nächsten als Workerjob ein."""
+    with transaction.atomic():
+        job = AITestJob.objects.select_for_update().filter(pk=job_id).first()
+        if job is None or job.status != AITestJob.Status.QUEUED:
+            return ""
+        if job.expires_at <= timezone.now():
+            job.status = AITestJob.Status.ERROR
+            job.encrypted_config = ""
+            job.results.append({"step": job.current_step, "status": FAILED,
+                                "detail": str(_("The test expired before it could finish."))})
+            job.save(update_fields=["status", "encrypted_config", "results", "updated_at"])
+            return "expired"
+        try:
+            config = _config_from_job(job)
+        except (ai_test_security.AITestConfigError, TypeError, ValueError, json.JSONDecodeError):
+            job.status = AITestJob.Status.ERROR
+            job.encrypted_config = ""
+            job.results.append({"step": job.current_step, "status": FAILED,
+                                "detail": str(_("The encrypted test settings could not be read. Start the test again."))})
+            job.save(update_fields=["status", "encrypted_config", "results", "updated_at"])
+            return "invalid"
+        step = job.current_step
+        job.status = AITestJob.Status.RUNNING
+        job.save(update_fields=["status", "updated_at"])
+
+    result = run_step(step, config, timeout=_step_timeout(step, config))
+    next_step = None
+    with transaction.atomic():
+        job = AITestJob.objects.select_for_update().filter(pk=job_id).first()
+        if job is None or job.status != AITestJob.Status.RUNNING or job.current_step != step:
+            return "discarded"
+        job.results.append(dataclasses.asdict(result))
+        if step == "connection" and result.status == FAILED:
+            next_step = None
+        else:
+            index = STEPS.index(step) + 1
+            next_step = STEPS[index] if index < len(STEPS) else None
+        if next_step:
+            job.current_step = next_step
+            job.status = AITestJob.Status.QUEUED
+            job.save(update_fields=["current_step", "status", "results", "updated_at"])
+            try:
+                queue_job_step(job_id)
+            except Exception:
+                logger.exception("KI-Test konnte nicht fortgesetzt werden")
+                job.status = AITestJob.Status.ERROR
+                job.current_step = ""
+                job.encrypted_config = ""
+                job.results.append({
+                    "step": next_step, "status": FAILED,
+                    "detail": str(_("The background test could not be continued. Start it again.")),
+                })
+                job.save(update_fields=["status", "current_step", "encrypted_config", "results", "updated_at"])
+                return "queue-error"
+        else:
+            job.status = AITestJob.Status.DONE
+            job.current_step = ""
+            job.encrypted_config = ""
+            job.expires_at = timezone.now() + RESULT_TTL
+            job.save(update_fields=["current_step", "status", "encrypted_config", "results", "expires_at", "updated_at"])
+
+    return result.status

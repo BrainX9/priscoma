@@ -7,6 +7,8 @@ Claude funktioniert (assistant.providers). Alles bleibt in der eigenen
 Datenbank; an den Anbieter geht nur, was für eine Antwort nötig ist.
 """
 
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -56,6 +58,34 @@ class Conversation(models.Model):
     @property
     def is_running(self):
         return self.status == self.Status.RUNNING
+
+
+class AITestJob(models.Model):
+    """Kurzlebiger, nur für den startenden Administrator sichtbarer KI-Test."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", _("queued")
+        RUNNING = "running", _("running")
+        DONE = "done", _("done")
+        ERROR = "error", _("error")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="assistant_ai_test_jobs",
+        verbose_name=_("user"),
+    )
+    status = models.CharField(_("status"), max_length=20, choices=Status.choices, default=Status.QUEUED)
+    current_step = models.CharField(_("current step"), max_length=20, blank=True)
+    encrypted_config = models.TextField(blank=True)
+    results = models.JSONField(default=list, blank=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("AI configuration test")
+        verbose_name_plural = _("AI configuration tests")
+        indexes = [models.Index(fields=["expires_at"], name="assistant_ai_test_expiry_idx")]
 
 
 class Message(models.Model):

@@ -111,7 +111,7 @@
 <section class="card mb-3" style="max-width: 64rem"><div class="card-body">
   <h2 class="h5">{% translate "Test the default AI configuration" %}</h2>
   <p class="small text-body-secondary">{% translate "Checks connection, responses, tools, local text recognition, the default document AI and file uploads without saving test values." %}</p>
-  {% if results %}{% include "web/manage/_ai_test.html" with done=True %}{% endif %}
+  {% if test_job %}{% include "web/manage/_ai_test.html" %}{% elif results %}{% include "web/manage/_ai_test.html" with done=True %}{% endif %}
   <form method="post" action="{% url 'manage_ai' %}" id="ai-test-form">{% csrf_token %}<input type="hidden" name="action" value="test"><input type="hidden" name="ai_enabled" value="{{ form.initial.ai_enabled }}"><input type="hidden" name="ai_system_prompt" value="{{ form.initial.ai_system_prompt }}"><button type="submit" class="btn btn-outline-primary"><i class="bi bi-play-circle me-1" aria-hidden="true"></i>{% translate "Test" %}</button></form>
 </div></section>
 

@@ -14,6 +14,7 @@ vorbehalten.
 
 import logging
 import tempfile
+import uuid
 from datetime import datetime, timedelta
 
 from django.conf import settings
@@ -50,6 +51,7 @@ from .manage_forms import (
     TransferOwnershipForm, UserForm,
 )
 from .models import AIConfiguration, SiteSettings
+from assistant.models import AITestJob
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -594,24 +596,35 @@ class AISettingsView(ManageMixin, View):
     gelten als "Wert aus der .env" (assistant.config).
 
     "Testen" prüft die eingegebenen Werte, ohne sie zu speichern
-    (assistant.selftest). Mit HTMX läuft jeder Schritt als eigene Anfrage,
-    damit keine länger dauert als die Zeitgrenze des Webservers; ohne
-    JavaScript laufen alle Schritte nacheinander mit kürzerer Zeitgrenze.
+    (assistant.selftest). Die Prüfschritte laufen einzeln im Hintergrund-
+    Worker, damit langsame lokale Modelle nicht an Webserver-Zeitlimits
+    scheitern.
     """
     superuser_only = True
     template_name = "web/manage/ai.html"
-    # Zeitgrenze je Schritt ohne JavaScript (alle in einer Anfrage)
-    PLAIN_TEST_TIMEOUT = 8
-
     def form(self, data=None):
         return AISettingsForm(data, instance=SiteSettings.load())
 
     def context(self, form, results=None, profile_form=None, request=None):
         from assistant import config as ai_config
+        from assistant import selftest
         from assistant.agent import fixed_rules
         from .models import ChatGPTAuthFlow, ChatGPTConnection
 
         profile_id = request.GET.get("edit_profile") if request else None
+        test_job = None
+        test_job_results = []
+        test_job_id = request.GET.get("test_job") if request else None
+        if test_job_id:
+            try:
+                test_job_id = uuid.UUID(test_job_id)
+            except (TypeError, ValueError):
+                test_job_id = None
+            test_job = AITestJob.objects.filter(pk=test_job_id, user=request.user).first() if test_job_id else None
+            if test_job and self.refresh_test_job(test_job):
+                test_job_results = [selftest.StepResult(**item) for item in test_job.results]
+            elif test_job:
+                test_job = None
         if profile_form is None:
             profile = AIConfiguration.objects.filter(pk=profile_id).first() if profile_id else None
             profile_form = AIConfigurationForm(instance=profile)
@@ -627,6 +640,9 @@ class AISettingsView(ManageMixin, View):
             "profile_form": profile_form,
             "ai_configurations": AIConfiguration.objects.all(),
             "results": results,
+            "test_job": test_job,
+            "test_job_results": test_job_results,
+            "test_job_step_label": selftest.step_label(test_job.current_step) if test_job and test_job.current_step else "",
             "current": ai_config.current(),
             "fixed_rules": fixed_rules("German", "documents"),
             "custom_prompt": bool(form.instance.ai_system_prompt),
@@ -639,11 +655,44 @@ class AISettingsView(ManageMixin, View):
         }
 
     def get(self, request):
+        AITestJob.objects.filter(expires_at__lte=timezone.now()).delete()
+        test_job_id = request.GET.get("test_job")
+        if test_job_id and request.htmx:
+            try:
+                test_job_id = uuid.UUID(test_job_id)
+            except (TypeError, ValueError):
+                test_job_id = None
+            job = AITestJob.objects.filter(pk=test_job_id, user=request.user).first() if test_job_id else None
+            if job:
+                from assistant import selftest
+                if not self.refresh_test_job(job):
+                    return render(request, "web/manage/_ai_test.html", {"test_job_missing": True})
+                return render(request, "web/manage/_ai_test.html", {
+                    "test_job": job,
+                    "test_job_results": [selftest.StepResult(**item) for item in job.results],
+                    "test_job_step_label": selftest.step_label(job.current_step) if job.current_step else "",
+                })
+            return render(request, "web/manage/_ai_test.html", {"test_job_missing": True})
         context = self.context(self.form(), request=request)
         if not context["chatgpt_authorize_url"] and request.session.get("chatgpt_auth_flow"):
             request.session.pop("chatgpt_auth_flow", None)
             request.session.pop("chatgpt_authorize_url", None)
         return render(request, self.template_name, context)
+
+    @staticmethod
+    def refresh_test_job(job):
+        """Löscht abgelaufene Geheimnisse und beendet hängen gebliebene Workerläufe."""
+        if job.expires_at <= timezone.now():
+            job.delete()
+            return False
+        elif job.status in {AITestJob.Status.QUEUED, AITestJob.Status.RUNNING} and job.updated_at < timezone.now() - timedelta(minutes=6):
+            job.status = AITestJob.Status.ERROR
+            job.encrypted_config = ""
+            job.results.append({"step": job.current_step or "connection", "status": "failed",
+                                "detail": str(_("The background worker did not finish this step. Check that the worker is running and try again."))})
+            job.current_step = ""
+            job.save(update_fields=["status", "encrypted_config", "results", "current_step", "updated_at"])
+        return True
 
     def post(self, request):
         action = request.POST.get("action")
@@ -819,27 +868,26 @@ class AISettingsView(ManageMixin, View):
             if request.htmx:
                 return render(request, "web/manage/_ai_test.html", {"invalid": True})
             return render(request, self.template_name, self.context(form, request=request))
-        candidate = form.candidate()
-        if request.htmx:
-            step = request.POST.get("step")
-            if step not in selftest.STEPS:
-                step = selftest.STEPS[0]
-            result = selftest.run_step(step, candidate)
-            following = selftest.STEPS[selftest.STEPS.index(step) + 1:]
-            # Ohne Verbindung sind die weiteren Schritte sinnlos
-            stop = step == "connection" and result.status == selftest.FAILED
-            next_step = None if stop or not following else following[0]
+        # Alte 0.17.x-HTMX-Aufrufer erhalten weiterhin ihren bisherigen Einzelschritt.
+        legacy_step = request.POST.get("step")
+        if request.htmx and legacy_step in selftest.STEPS:
+            result = selftest.run_step(legacy_step, form.candidate())
+            following = selftest.STEPS[selftest.STEPS.index(legacy_step) + 1:]
+            next_step = None if legacy_step == "connection" and result.status == selftest.FAILED else (
+                following[0] if following else None
+            )
             return render(request, "web/manage/_ai_test.html", {
                 "results": [result], "next_step": next_step,
                 "next_label": selftest.step_label(next_step) if next_step else "",
                 "done": next_step is None,
             })
-        results = []
-        for step in selftest.STEPS:
-            results.append(selftest.run_step(step, candidate, timeout=self.PLAIN_TEST_TIMEOUT))
-            if step == "connection" and results[-1].status == selftest.FAILED:
-                break
-        return render(request, self.template_name, self.context(form, results, request=request))
+        candidate = form.candidate()
+        job = selftest.start_job(request.user, candidate)
+        if request.htmx:
+            return render(request, "web/manage/_ai_test.html", {
+                "test_job": job, "test_job_results": [],
+            })
+        return redirect(f"{reverse('manage_ai')}?test_job={job.pk}")
 
 
 # --- E-Mail und Single Sign-on (nur Superuser, 0.4.0) ---------------------------

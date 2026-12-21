@@ -20,7 +20,7 @@ from contracts.models import Category, Consumer, Contract, Provider
 
 from . import site_config
 from .markdown import render
-from .models import SiteSettings
+from .models import AIConfiguration, SiteSettings
 
 ENV_MAIL = {
     "EMAIL_HOST": "smtp.env.test", "EMAIL_PORT": 587, "EMAIL_HOST_USER": "env@example.test",
@@ -535,3 +535,34 @@ class ManageDocumentAITest(SuperuserMixin, TestCase):
             ), HTTP_HX_REQUEST="true")
         self.assertEqual(seen, [("reader", ("vision-model", "sk-main"))])
         self.assertEqual(SiteSettings.load().reader_model, "")
+
+    def test_test_runs_as_private_background_job(self):
+        from assistant.models import AITestJob
+
+        profile = AIConfiguration.objects.create(
+            name="default-ai", kind=AIConfiguration.Kind.LLM, provider="openai", model="test-model",
+            api_key="sk-private-test-key", timeout_seconds=93, is_default=True,
+        )
+        self.client.force_login(self.superuser)
+        with patch("assistant.selftest.queue_job_step") as queue:
+            response = self.client.post(self.url, {
+                "action": "test", "ai_enabled": "on", "ai_system_prompt": "Short test prompt.",
+            })
+
+        self.assertEqual(response.status_code, 302)
+        job_id = response["Location"].split("test_job=", 1)[1]
+        job = AITestJob.objects.get(pk=job_id, user=self.superuser)
+        self.assertEqual(job.status, AITestJob.Status.QUEUED)
+        self.assertNotIn(profile.api_key, job.encrypted_config)
+        queue.assert_called_once_with(job.pk)
+        self.assertIn("test_job", response["Location"])
+
+        poll = self.client.get(response["Location"], HTTP_HX_REQUEST="true")
+        self.assertContains(poll, "Test läuft")
+        self.assertNotContains(poll, profile.api_key)
+
+        other_admin = User.objects.create_superuser("other-admin", "other@example.test", "passwort")
+        self.client.force_login(other_admin)
+        private_poll = self.client.get(response["Location"], HTTP_HX_REQUEST="true")
+        self.assertContains(private_poll, "Dieser Test ist nicht mehr verfügbar")
+        self.assertNotContains(private_poll, "test-model")

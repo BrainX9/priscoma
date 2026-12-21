@@ -339,7 +339,7 @@ Q_CLUSTER = {
 REMINDER_SEND_TIME = env("REMINDER_SEND_TIME", default="07:00")
 
 # Angezeigte Version (Administration › System)
-APP_VERSION = "0.17.0"
+APP_VERSION = "0.17.1"
 PRISCOMA_LEGACY_IMAGE = env.bool("PRISCOMA_LEGACY_IMAGE", default=False)
 
 # Tests unabhängig von den früheren Variablen der .env (config.test_runner)

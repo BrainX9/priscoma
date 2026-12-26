@@ -2,6 +2,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.views.generic import RedirectView
 
+from contracts import report_views
+
 from . import document_views, manage_views, views
 from .bulk_sharing import BulkSharingView
 
@@ -11,6 +13,8 @@ urlpatterns = [
     path("whats-new/", views.WhatsNewView.as_view(), name="whats_new"),
     path("whats-new/seen/", views.WhatsNewSeenView.as_view(), name="whats_new_seen"),
     path("contracts/", views.ContractListView.as_view(), name="contract_list"),
+    path("reports/", report_views.ContractReportsView.as_view(), name="report_list"),
+    path("reports/<int:pk>/", report_views.ContractReportDetailView.as_view(), name="report_detail"),
     # Version 0.13.0: Freigaben für mehrere Einträge
     path("contracts/sharing/", BulkSharingView.as_view(kind="contract"), name="contract_bulk_sharing"),
     path("contracts/new/", views.ContractCreateView.as_view(), name="contract_create"),

@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% load i18n web_format %}
+{% block title %}{% translate "Contract report" %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h1 class="h3">{% translate "Contract report" %}</h1><a class="btn btn-outline-secondary" href="{% url 'report_list' %}">{% translate "Back to reports" %}</a></div>
+<p class="text-secondary">{% translate "Period" %}: {{ report.period_start }} – {{ report.period_end }}{% if report.completed_at %} · {% translate "Created" %}: {{ report.completed_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}</p>
+{% if report.status == "queued" or report.status == "running" %}<div class="alert alert-info">{% translate "This report is being prepared. Refresh this page in a moment." %}</div>{% elif report.status == "error" %}<div class="alert alert-danger">{{ report.error }}</div>{% else %}
+{% if summary %}<section class="card card-body mb-4"><h2 class="h5">{% translate "AI summary" %}</h2><div class="markdown-text">{{ summary|markdown }}</div></section>{% elif report.summary_error %}<p class="text-secondary">{{ report.summary_error }}</p>{% endif %}
+<section class="mb-4"><h2 class="h4">{% translate "Cancellation deadlines" %}</h2>{% if cancellation_deadlines %}<div class="table-responsive"><table class="table"><thead><tr><th>{% translate "Contract" %}</th><th>{% translate "Contract partner" %}</th><th>{% translate "Cancel by" %}</th><th>{% translate "Current term until" %}</th><th>{% translate "Days left" %}</th></tr></thead><tbody>{% for row in cancellation_deadlines %}<tr><td><a href="{{ row.url }}">{{ row.contract_name }}</a></td><td>{{ row.provider }}</td><td>{{ row.notice_by }}</td><td>{{ row.term_end }}</td><td>{{ row.days_left }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="text-secondary">{% translate "No cancellation deadlines in this period." %}</p>{% endif %}</section>
+<section><h2 class="h4">{% translate "Missing information" %}</h2>{% if missing_information %}<ul class="list-group">{% for row in missing_information %}<li class="list-group-item"><a href="{{ row.url }}">{{ row.contract_name }}</a> · {{ row.provider }}: {{ row.missing|join:", " }}</li>{% endfor %}</ul>{% else %}<p class="text-secondary">{% translate "No missing information was found." %}</p>{% endif %}</section>
+{% endif %}
+{% endblock %}

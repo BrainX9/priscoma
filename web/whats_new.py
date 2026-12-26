@@ -119,6 +119,11 @@ ENTRIES = (
              superuser_only=True),
         Item(_("The test page shows progress while a local model reads scans and photos."), superuser_only=True),
     )),
+    Entry("0.18.0", _("Multi-document chat and personal contract reports"), (
+        Item(_("Attach up to five documents to one assistant message. Each document is processed and shown in the conversation history.")),
+        Item(_("Create a weekly report of upcoming cancellation deadlines and missing contract information. The structured facts remain available when AI summaries are unavailable.")),
+        Item(_("Choose a personal report profile and subscribe to weekly email delivery. Report details are checked against your current contract access.")),
+    )),
 )
 
 

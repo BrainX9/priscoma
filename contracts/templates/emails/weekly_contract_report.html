@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}{% load i18n %}{% block content %}
+<p>{% blocktranslate with name=recipient.get_username %}Hello {{ name }},{% endblocktranslate %}</p>
+<p>{% translate "Your weekly contract report is ready." %}</p>
+{% if summary %}<p style="white-space:pre-wrap">{{ summary }}</p>{% endif %}
+{% if cancellation_deadlines %}<h2>{% translate "Cancellation deadlines" %}</h2><ul>{% for row in cancellation_deadlines %}<li><strong>{{ row.contract_name }}</strong> ({{ row.provider }}): {% translate "Cancel by" %} {{ row.notice_by }}</li>{% endfor %}</ul>{% endif %}
+{% if missing_information %}<h2>{% translate "Missing information" %}</h2><ul>{% for row in missing_information %}<li><strong>{{ row.contract_name }}</strong> ({{ row.provider }}): {{ row.missing|join:", " }}</li>{% endfor %}</ul>{% endif %}
+{% if summary_withheld %}<p>{% translate "Some details were hidden because access to related contract information has changed." %}</p>{% endif %}
+<p><a href="{{ report_url }}">{% translate "Open report" %}</a></p>{% endblock %}

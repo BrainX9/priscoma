@@ -903,3 +903,109 @@ def total_current_costs(contracts):
         'yearly': (monthly_sum * 12).quantize(CENT, rounding=ROUND_HALF_UP),
         'count': count,
     }
+
+
+class ContractReportSubscription(models.Model):
+    """Persönliche Einstellungen für den wöchentlichen Vertragsbericht."""
+
+    WEEKDAYS = [
+        (0, _("Monday")), (1, _("Tuesday")), (2, _("Wednesday")), (3, _("Thursday")),
+        (4, _("Friday")), (5, _("Saturday")), (6, _("Sunday")),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="contract_report_subscription",
+        verbose_name=_("user"),
+    )
+    enabled = models.BooleanField(_("weekly report email subscription"), default=False)
+    ai_configuration = models.ForeignKey(
+        "web.AIConfiguration", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="contract_report_subscriptions", verbose_name=_("AI configuration for reports"),
+    )
+    profile_was_selected = models.BooleanField(default=False, editable=False)
+    profile_name = models.CharField(max_length=200, blank=True, editable=False)
+    lookahead_days = models.PositiveSmallIntegerField(
+        _("days to look ahead for cancellation deadlines"), default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+    )
+    weekday = models.PositiveSmallIntegerField(_("report weekday"), choices=WEEKDAYS, default=0)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("contract report subscription")
+        verbose_name_plural = _("contract report subscriptions")
+
+    def clean(self):
+        super().clean()
+        if self.ai_configuration_id and self.ai_configuration.kind != "llm":
+            raise ValidationError({"ai_configuration": _("Choose a language-model profile.")})
+
+    def save(self, *args, **kwargs):
+        if self.ai_configuration_id:
+            self.profile_was_selected = True
+            self.profile_name = self.ai_configuration.name
+        super().save(*args, **kwargs)
+
+
+class WeeklyContractReport(models.Model):
+    """Benutzerspezifischer Bericht; Vertragsdaten bleiben nach Vertrag getrennt."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", _("queued")
+        RUNNING = "running", _("running")
+        DONE = "done", _("done")
+        ERROR = "error", _("error")
+
+    class EmailStatus(models.TextChoices):
+        NONE = "none", _("not requested")
+        PENDING = "pending", _("pending")
+        SENDING = "sending", _("sending")
+        SENT = "sent", _("sent")
+        FAILED = "failed", _("failed")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weekly_contract_reports",
+        verbose_name=_("user"),
+    )
+    status = models.CharField(_("status"), max_length=12, choices=Status.choices, default=Status.QUEUED)
+    period_start = models.DateField(_("report period starts"))
+    period_end = models.DateField(_("report period ends"))
+    scheduled = models.BooleanField(default=False, editable=False)
+    week_key = models.DateField(null=True, blank=True, editable=False)
+    lookahead_days = models.PositiveSmallIntegerField(default=30)
+    ai_configuration = models.ForeignKey(
+        "web.AIConfiguration", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="weekly_contract_reports", verbose_name=_("AI configuration"),
+    )
+    profile_was_selected = models.BooleanField(default=False)
+    profile_name = models.CharField(max_length=200, blank=True)
+    provider = models.CharField(max_length=20, blank=True)
+    model = models.CharField(max_length=200, blank=True)
+    source_contract_ids = models.JSONField(default=list, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    summary = models.TextField(blank=True)
+    summary_error = models.TextField(blank=True)
+    error = models.TextField(blank=True)
+    email_status = models.CharField(
+        _("email status"), max_length=12, choices=EmailStatus.choices, default=EmailStatus.NONE,
+    )
+    email_attempts = models.PositiveSmallIntegerField(default=0)
+    email_started_at = models.DateTimeField(null=True, blank=True)
+    email_sent_at = models.DateTimeField(null=True, blank=True)
+    email_error = models.TextField(blank=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("weekly contract report")
+        verbose_name_plural = _("weekly contract reports")
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["user", "status"], name="c_report_user_status_idx")]
+        constraints = [models.UniqueConstraint(
+            fields=["user", "week_key"], condition=models.Q(scheduled=True),
+            name="unique_scheduled_contract_report_week",
+        )]
+
+    def __str__(self):
+        return f"{self.user}: {self.period_start} – {self.period_end}"

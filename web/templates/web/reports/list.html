@@ -1,0 +1,21 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Contract reports" %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">{% translate "Contract reports" %}</h1>
+  <form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="create_report"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{% translate "Create report now" %}</button></form>
+</div>
+<p class="text-secondary">{% translate "Reports list cancellation deadlines and missing contract information based on contracts you can currently access." %}</p>
+<section class="card card-body mb-4">
+  <h2 class="h5">{% translate "Weekly email" %}</h2>
+  <p class="text-secondary">{% translate "Choose when to receive your personal report. Email is sent in the application time zone." %}</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save_subscription">
+    {% for field in form %}<div class="mb-3">{% if field.field.widget.input_type == "checkbox" %}<div class="form-check">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>{% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <button class="btn btn-outline-primary">{% translate "Save settings" %}</button>
+  </form>
+</section>
+<h2 class="h4">{% translate "Report history" %}</h2>
+{% if reports %}<div class="list-group">{% for row in reports %}<a class="list-group-item list-group-item-action" href="{% url 'report_detail' pk=row.report.pk %}"><div class="d-flex justify-content-between gap-3"><strong>{{ row.report.period_start }} – {{ row.report.period_end }}</strong><span>{{ row.report.get_status_display }}</span></div><div class="small text-secondary">{% translate "Cancellation deadlines" %}: {{ row.data.cancellation_deadlines|length }} · {% translate "Missing information" %}: {{ row.data.missing_information|length }}{% if row.report.scheduled %} · {% translate "Weekly email" %}: {{ row.report.get_email_status_display }}{% endif %}</div></a>{% endfor %}</div>{% else %}<p class="text-secondary">{% translate "No reports yet." %}</p>{% endif %}
+{% endblock %}

@@ -47,6 +47,11 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # Anwendung kopieren
 COPY . .
 
+# Arbeitskopien und Build-Kontexte können eine restriktive umask haben
+# (z. B. 0600-Dateien). Der Laufzeitbenutzer muss Quellcode und Migrationen
+# lesen können; der Code bleibt durch fehlende Schreibrechte unveränderlich.
+RUN chmod -R a+rX /app
+
 # Statische Dateien für whitenoise einsammeln und Übersetzungen kompilieren.
 # Beim Bauen gibt es weder Secrets noch Datenbank, daher Platzhalter nur für
 # diese Befehle.

@@ -6,6 +6,7 @@
 .env.*
 !.env.example
 data/
+config-data/
 media/
 backups/
 /*.zip

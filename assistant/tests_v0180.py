@@ -1,8 +1,10 @@
 """Tests for multi-document uploads in chat (0.18.0)."""
 
+import tempfile
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from contracts.testing import env_settings
 
@@ -14,6 +16,11 @@ from .views import MAX_CHAT_FILES, MAX_CHAT_TOTAL_SIZE, MessageForm
 class MultiDocumentChatTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("multi-upload")
+        self.media_dir = tempfile.TemporaryDirectory()
+        self.media_settings = override_settings(MEDIA_ROOT=self.media_dir.name)
+        self.media_settings.enable()
+        self.addCleanup(self.media_settings.disable)
+        self.addCleanup(self.media_dir.cleanup)
 
     def test_form_accepts_multiple_valid_text_files(self):
         with env_settings(AI_ENABLED=True):

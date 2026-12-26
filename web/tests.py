@@ -2512,33 +2512,31 @@ class ManageAISettingsTest(ManageTestMixin, TestCase):
 
     def test_test_uses_entered_values_and_saves_nothing(self):
         from assistant import selftest
+        from assistant.models import AITestJob
 
         self.client.force_login(self.superuser)
-        seen = []
-
-        def fake_step(step, config, timeout=selftest.TEST_TIMEOUT):
-            seen.append((step, config.provider, config.model, config.api_key))
-            return selftest.StepResult(step, selftest.OK, "gut")
-
-        data = self.data(action="test", step="connection", ai_provider="anthropic", ai_model="claude-test",
+        data = self.data(action="test", ai_provider="anthropic", ai_model="claude-test",
                          api_key="sk-eingegeben")
-        with patch("assistant.selftest.run_step", side_effect=fake_step):
+        with patch("assistant.selftest.queue_job_step") as queue:
             response = self.client.post(self.url, data, headers={"HX-Request": "true"})
-        self.assertEqual(seen, [("connection", "anthropic", "claude-test", "sk-eingegeben")])
-        self.assertContains(response, "Verbindung und Antwort")
-        # Der nächste Schritt wird per HTMX angestoßen
-        self.assertContains(response, '"step": "tools"')
+        self.assertEqual(response.status_code, 200)
+        job = AITestJob.objects.get(user=self.superuser)
+        config = selftest._config_from_job(job)
+        self.assertEqual((config.provider, config.model, config.api_key),
+                         ("anthropic", "claude-test", "sk-eingegeben"))
+        self.assertEqual(job.current_step, "connection")
+        self.assertEqual(job.status, AITestJob.Status.QUEUED)
+        queue.assert_called_once_with(job.pk)
+        self.assertContains(response, f'data-job="{job.pk}"')
+        self.assertContains(response, "Test läuft")
+        self.assertNotContains(response, "sk-eingegeben")
         self.assertNotContains(response, "<html")
         site = SiteSettings.load()
         self.assertEqual((site.ai_provider, site.ai_api_key), ("", ""))
-        # Letzter Schritt: kein weiterer Aufruf
-        with patch("assistant.selftest.run_step", side_effect=fake_step):
-            response = self.client.post(self.url, {**data, "step": "file"}, headers={"HX-Request": "true"})
-        self.assertNotContains(response, "hx-post")
-        self.assertContains(response, "Test abgeschlossen")
 
     def test_test_stops_without_connection_and_works_without_javascript(self):
         from assistant import selftest
+        from assistant.models import AITestJob
 
         self.client.force_login(self.superuser)
         failed = selftest.StepResult("connection", selftest.FAILED, "401: falscher Schlüssel")
@@ -2547,12 +2545,16 @@ class ManageAISettingsTest(ManageTestMixin, TestCase):
                                         headers={"HX-Request": "true"})
         self.assertContains(response, "401: falscher Schlüssel")
         self.assertNotContains(response, "hx-post")
-        # Ohne JavaScript: ganze Seite, alle Schritte bis zum ersten Abbruch
-        with patch("assistant.selftest.run_step", return_value=failed) as run_step:
+        # Ohne JavaScript wird ein privater Hintergrundjob gestartet und die
+        # vollständige Seite auf den Status des Jobs weitergeleitet.
+        with patch("assistant.selftest.queue_job_step") as queue:
             response = self.client.post(self.url, self.data(action="test"))
-        self.assertEqual(run_step.call_count, 1)
-        self.assertContains(response, "<html")
-        self.assertContains(response, "401: falscher Schlüssel")
+        self.assertEqual(response.status_code, 302)
+        job_id = response["Location"].split("test_job=", 1)[1]
+        job = AITestJob.objects.get(pk=job_id, user=self.superuser)
+        self.assertEqual(job.status, AITestJob.Status.QUEUED)
+        self.assertEqual(job.current_step, "connection")
+        queue.assert_called_once_with(job.pk)
 
     def test_test_with_invalid_form(self):
         self.client.force_login(self.superuser)

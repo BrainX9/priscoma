@@ -1,0 +1,1 @@
+{% load i18n %}{% blocktranslate with start=report.period_start|date:"SHORT_DATE_FORMAT" end=report.period_end|date:"SHORT_DATE_FORMAT" %}Your weekly contract report: {{ start }} – {{ end }}{% endblocktranslate %}

@@ -1,0 +1,14 @@
+{% load i18n %}{% blocktranslate with name=recipient.get_username %}Hello {{ name }},{% endblocktranslate %}
+
+{% translate "Your weekly contract report is ready." %}
+{% if summary %}{{ summary }}
+{% endif %}
+{% if cancellation_deadlines %}{% translate "Cancellation deadlines" %}:
+{% for row in cancellation_deadlines %}- {{ row.contract_name }} ({{ row.provider }}): {% translate "Cancel by" %} {{ row.notice_by }}
+{% endfor %}{% endif %}
+{% if missing_information %}{% translate "Missing information" %}:
+{% for row in missing_information %}- {{ row.contract_name }} ({{ row.provider }}): {{ row.missing|join:", " }}
+{% endfor %}{% endif %}
+{% if summary_withheld %}{% translate "Some details were hidden because access to related contract information has changed." %}
+{% endif %}
+{% translate "Open report" %}: {{ report_url }}

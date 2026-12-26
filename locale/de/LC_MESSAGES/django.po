@@ -5584,3 +5584,114 @@ msgstr "Wähle die KI-Konfiguration für die nächste Assistentennachricht, ohne
 #: web/whats_new.py
 msgid "Administrators using the legacy Contracts Manager image see migration guidance."
 msgstr "Administratoren des alten Contracts-Manager-Images erhalten einen Migrationshinweis."
+
+msgid "Attach no more than five documents at a time."
+msgstr "Hänge höchstens fünf Dokumente auf einmal an."
+
+msgid "The combined size of attached documents may be at most 40 MB."
+msgstr "Die angehängten Dokumente dürfen zusammen höchstens 40 MB groß sein."
+
+msgid "Add an email address to your account before subscribing."
+msgstr "Füge deinem Konto eine E-Mail-Adresse hinzu, bevor du den Bericht abonnierst."
+
+msgid "The report could not be queued. Check that the worker is running."
+msgstr "Der Bericht konnte nicht eingeplant werden. Prüfe, ob der Worker läuft."
+
+msgid "This account is inactive."
+msgstr "Dieses Konto ist deaktiviert."
+
+msgid "The email subscription was turned off before this report ran."
+msgstr "Das E-Mail-Abonnement wurde beendet, bevor dieser Bericht erstellt wurde."
+
+msgid "The report could not be created. Try again later."
+msgstr "Der Bericht konnte nicht erstellt werden. Bitte versuche es später erneut."
+
+msgid "An active account email address is required."
+msgstr "Ein aktives Konto mit E-Mail-Adresse ist erforderlich."
+
+msgid "Email delivery failed. The worker will retry up to two times."
+msgstr "Der E-Mail-Versand ist fehlgeschlagen. Der Worker versucht es bis zu zweimal erneut."
+
+msgid "Report settings saved."
+msgstr "Berichtseinstellungen gespeichert."
+
+msgid "The report is being prepared."
+msgstr "Der Bericht wird erstellt."
+
+msgid "A report is already being prepared."
+msgstr "Ein Bericht wird bereits erstellt."
+
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
+msgid "Contract term"
+msgstr "Vertragslaufzeit"
+
+msgid "Your weekly contract report is ready."
+msgstr "Dein wöchentlicher Vertragsbericht ist fertig."
+
+msgid "Cancellation deadlines"
+msgstr "Kündigungsfristen"
+
+msgid "Missing information"
+msgstr "Fehlende Angaben"
+
+msgid "Some details were hidden because access to related contract information has changed."
+msgstr "Einige Angaben wurden ausgeblendet, da sich der Zugriff auf zugehörige Vertragsdaten geändert hat."
+
+msgid "Open report"
+msgstr "Bericht öffnen"
+
+msgid "Your weekly contract report: %(start)s – %(end)s"
+msgstr "Dein wöchentlicher Vertragsbericht: %(start)s – %(end)s"
+
+msgid "This report is being prepared. Refresh this page in a moment."
+msgstr "Dieser Bericht wird gerade erstellt. Lade die Seite in Kürze erneut."
+
+msgid "AI summary"
+msgstr "KI-Zusammenfassung"
+
+msgid "Days left"
+msgstr "Verbleibende Tage"
+
+msgid "No cancellation deadlines in this period."
+msgstr "In diesem Zeitraum stehen keine Kündigungsfristen an."
+
+msgid "No missing information was found."
+msgstr "Es wurden keine fehlenden Angaben gefunden."
+
+msgid "Contract reports"
+msgstr "Vertragsberichte"
+
+msgid "Create report now"
+msgstr "Bericht jetzt erstellen"
+
+msgid "Reports list cancellation deadlines and missing contract information based on contracts you can currently access."
+msgstr "Die Berichte zeigen Kündigungsfristen und fehlende Vertragsangaben für Verträge, auf die du aktuell zugreifen kannst."
+
+msgid "Weekly email"
+msgstr "Wöchentliche E-Mail"
+
+msgid "Choose when to receive your personal report. Email is sent in the application time zone."
+msgstr "Wähle, wann du deinen persönlichen Bericht erhalten möchtest. Die E-Mail wird in der Zeitzone der Anwendung versendet."
+
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+msgid "Report history"
+msgstr "Berichtsverlauf"
+
+msgid "No reports yet."
+msgstr "Noch keine Berichte."
+
+msgid "Multi-document chat and personal contract reports"
+msgstr "Mehrere Dokumente im Chat und persönliche Vertragsberichte"
+
+msgid "Attach up to five documents to one assistant message. Each document is processed and shown in the conversation history."
+msgstr "Hänge bis zu fünf Dokumente an eine Nachricht an den Assistenten an. Jedes Dokument wird einzeln verarbeitet und im Gesprächsverlauf angezeigt."
+
+msgid "Create a weekly report of upcoming cancellation deadlines and missing contract information. The structured facts remain available when AI summaries are unavailable."
+msgstr "Erstelle einen wöchentlichen Bericht mit anstehenden Kündigungsfristen und fehlenden Vertragsangaben. Die strukturierten Fakten bleiben verfügbar, wenn keine KI-Zusammenfassung erstellt werden kann."
+
+msgid "Choose a personal report profile and subscribe to weekly email delivery. Report details are checked against your current contract access."
+msgstr "Wähle ein persönliches Berichtsprofil und abonniere den wöchentlichen E-Mail-Versand. Beim Anzeigen wird der Zugriff auf Vertragsdetails erneut geprüft."

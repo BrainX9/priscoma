@@ -8,7 +8,7 @@
 
 **Keep track of every contract, subscription and insurance policy in your household – self-hosted, private and shareable.**
 
-[![Version](https://img.shields.io/badge/version-0.17.1-4f46e5)](#roadmap)
+[![Version](https://img.shields.io/badge/version-0.18.0-4f46e5)](#roadmap)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2%20LTS-092e20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -49,6 +49,7 @@ The user interface is available in **English and German** (per user).
 - **Predecessor and successor**: link a contract to the one it replaces – both sides show the link
 - Automatic reference numbers per year (e.g. `20260001`)
 - Cost history with payment interval (weekly, monthly, quarterly, yearly); the current amount is picked by date
+- Weekly, private contract reports with cancellation deadlines and missing information, optional AI summaries and email delivery
 - **Documents** per contract: upload files (PDF, images, Office, up to 20 MB) or link Paperless-ngx documents, and attach them to cost entries
 - Monthly and yearly totals, converted to a monthly basis
 - Live search, filters with several values each (e.g. two consumers) and sorting; totals follow the filter
@@ -95,6 +96,7 @@ The user interface is available in **English and German** (per user).
 - Role **“Administratoren”** for user management without being a superuser – with safeguards against privilege escalation
 - Superusers: transfer all objects of a user, see all reminders, link to the Django admin
 - **Email, single sign-on, the AI assistant and Paperless** are configured in the app (superusers), each with a test – no restart, no `.env`
+- **Personal contract reports** show cancellation deadlines and missing information, with optional AI summaries and weekly email subscriptions ([guide](docs/reports.md))
 - System page with worker status, email settings and a test email
 
 </td>

@@ -32,7 +32,7 @@
         {% endif %}
         <form class="chat-form mt-3" method="post" enctype="multipart/form-data" action="{% if conversation %}{% url 'assistant_conversation' conversation.pk %}{% else %}{% url 'assistant_home' %}{% endif %}"
               {% if conversation %}hx-post="{% url 'assistant_conversation' conversation.pk %}" hx-target="#chat-messages" hx-swap="outerHTML" hx-encoding="multipart/form-data"
-              hx-on::after-request="if (event.detail.successful) { this.querySelector('[name=text]').value = ''; var file = this.querySelector('[name=file]'); if (file) { file.value = ''; } var label = this.querySelector('.chat-file-name'); if (label) { label.textContent = ''; } }"{% endif %}>
+              hx-on::after-request="if (event.detail.successful) { this.querySelector('[name=text]').value = ''; var file = this.querySelector('[name=file]'); if (file) { file.value = ''; } var list = this.querySelector('.chat-file-list'); if (list) { list.replaceChildren(); } }"{% endif %}>
           {% csrf_token %}
           {% if ai_configurations %}<fieldset class="mb-2">
             <legend class="form-label small">{% translate "Choose an AI configuration for your next message" %}</legend>
@@ -52,17 +52,19 @@
             <label class="btn btn-outline-secondary" for="{{ form.file.id_for_label }}" title="{% translate 'Attach document' %}">
               <i class="bi bi-paperclip" aria-hidden="true"></i><span class="visually-hidden">{% translate "Attach document" %}</span>
             </label>
-            <input type="file" name="file" id="{{ form.file.id_for_label }}" class="visually-hidden" accept="{{ form.file.field.widget.attrs.accept }}"
-                   onchange="this.form.querySelector('.chat-file-name').textContent = this.files.length ? this.files[0].name : ''">
+            <input type="file" name="file" id="{{ form.file.id_for_label }}" class="visually-hidden" multiple
+                   accept="{{ form.file.field.widget.attrs.accept }}" aria-describedby="chat-file-list"
+                   onchange="renderChatFiles(this)">
             {% endif %}
             {{ form.text }}
             <button type="submit" class="btn btn-primary" title="{% translate 'Send' %}"><i class="bi bi-send" aria-hidden="true"></i><span class="visually-hidden">{% translate "Send" %}</span></button>
           </div>
-          {% if form.file %}<div class="chat-file-name small text-primary mt-1"></div>{% endif %}
+          {% if form.file %}<div id="chat-file-list" class="chat-file-list small mt-1" aria-live="polite"
+               data-remove-label="{% translate 'Remove' %}" data-limit="{% translate 'Maximum five files per message.' %}"></div>{% endif %}
           {% if not conversation %}{% for error in form.non_field_errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}{% endif %}
           {% for error in form.text.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
           {% for error in form.file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-          <div class="form-text">{% blocktranslate with provider=provider model=model %}Your question and the contract data needed for the answer are sent to the AI provider ({{ provider }}, {{ model }}). Conversations are stored in Priscoma.{% endblocktranslate %}{% if allow_files %} {% blocktranslate %}Text in documents is recognised locally; only the text needed goes to the provider (the file itself only if no text can be recognised).{% endblocktranslate %}{% endif %}</div>
+          <div class="form-text">{% blocktranslate with provider=provider model=model %}Your question and the contract data needed for the answer are sent to the AI provider ({{ provider }}, {{ model }}). Conversations are stored in Priscoma.{% endblocktranslate %}{% if allow_files %} {% blocktranslate %}Attach up to five documents (20 MB each, 40 MB combined). Text in documents is recognised locally; only the text needed goes to the provider (the file itself only if no text can be recognised).{% endblocktranslate %}{% endif %}</div>
         </form>
       </div>
     </div>
@@ -96,6 +98,36 @@
     </div>
   </div>
 </div>
+<script>
+  function renderChatFiles(input) {
+    var list = input.form.querySelector(".chat-file-list");
+    if (!list) { return; }
+    list.replaceChildren();
+    Array.from(input.files).forEach(function (file, index) {
+      var row = document.createElement("div");
+      row.className = "d-flex align-items-center gap-2 mt-1";
+      var name = document.createElement("span");
+      name.className = "text-break";
+      name.textContent = file.name + " · " + (file.size < 1048576
+        ? Math.ceil(file.size / 1024) + " KB" : (file.size / 1048576).toFixed(1) + " MB");
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-sm btn-link p-0";
+      remove.textContent = list.dataset.removeLabel;
+      remove.setAttribute("aria-label", list.dataset.removeLabel + " " + file.name);
+      remove.addEventListener("click", function () {
+        var transfer = new DataTransfer();
+        Array.from(input.files).forEach(function (item, itemIndex) {
+          if (itemIndex !== index) { transfer.items.add(item); }
+        });
+        input.files = transfer.files;
+        renderChatFiles(input);
+      });
+      row.append(name, remove);
+      list.append(row);
+    });
+  }
+</script>
 {% if conversation %}
 <script>
   // Die Nachrichtenliste wird während der Antwort alle 2 Sekunden ersetzt und

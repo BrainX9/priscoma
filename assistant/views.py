@@ -32,6 +32,24 @@ from .tools import DEFAULT_TOOLSET
 MAX_MESSAGE_LENGTH = 4000
 # Angezeigte Unterhaltungen in der Liste
 MAX_CONVERSATIONS = 30
+MAX_CHAT_FILES = 5
+MAX_CHAT_TOTAL_SIZE = 40 * 1024 * 1024
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Validiert jede Datei eines Mehrfachuploads wie ein einzelnes Feld."""
+
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        if data in self.empty_values:
+            return []
+        uploads = data if isinstance(data, (list, tuple)) else [data]
+        return [super(MultipleFileField, self).clean(upload, initial) for upload in uploads]
 
 
 class MessageForm(forms.Form):
@@ -42,10 +60,11 @@ class MessageForm(forms.Form):
             "rows": 2, "class": "form-control", "placeholder": _("Ask about your contracts …"),
         }),
     )
-    file = forms.FileField(
+    file = MultipleFileField(
         label=_("Attach document"), required=False,
-        widget=forms.ClearableFileInput(attrs={
-            "class": "visually-hidden", "accept": ",".join(f".{ext}" for ext in extraction.ALLOWED_EXTENSIONS),
+        widget=MultipleFileInput(attrs={
+            "class": "visually-hidden", "multiple": True,
+            "accept": ",".join(f".{ext}" for ext in extraction.ALLOWED_EXTENSIONS),
         }),
     )
 
@@ -60,12 +79,17 @@ class MessageForm(forms.Form):
             del self.fields["file"]
 
     def clean_file(self):
-        upload = self.cleaned_data.get("file")
-        if upload:
+        uploads = self.cleaned_data.get("file") or []
+        if len(uploads) > MAX_CHAT_FILES:
+            raise forms.ValidationError(_("Attach no more than five documents at a time."))
+        total_size = sum(upload.size for upload in uploads)
+        if total_size > MAX_CHAT_TOTAL_SIZE:
+            raise forms.ValidationError(_("The combined size of attached documents may be at most 40 MB."))
+        for upload in uploads:
             error = extraction.validate_upload(upload)
             if error:
                 raise forms.ValidationError(error)
-        return upload
+        return uploads
 
     def clean(self):
         cleaned_data = super().clean()

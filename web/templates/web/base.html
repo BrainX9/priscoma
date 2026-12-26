@@ -61,6 +61,11 @@
              {% if url_name == 'contract_list' %}aria-current="page"{% endif %}>
             <i class="bi bi-file-earmark-text" aria-hidden="true"></i>{% translate "Contracts" %}
           </a>
+          <a class="app-nav-link{% if url_name == 'report_list' or url_name == 'report_detail' %} active{% endif %}"
+             href="{% url 'report_list' %}"
+             {% if url_name == 'report_list' or url_name == 'report_detail' %}aria-current="page"{% endif %}>
+            <i class="bi bi-clipboard-data" aria-hidden="true"></i>{% translate "Reports" %}
+          </a>
           {% if assistant_available %}
           <a class="app-nav-link{% if 'assistant_' in url_name %} active{% endif %}" href="{% url 'assistant_home' %}"
              {% if url_name == 'assistant_home' %}aria-current="page"{% endif %}>

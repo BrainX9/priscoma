@@ -64,6 +64,7 @@ def add_new_user_to_all(sender, instance, created, raw=False, **kwargs):
 
 
 REMINDER_SCHEDULE_NAME = "contracts.send_due_reminders"
+WEEKLY_REPORT_SCHEDULE_NAME = "contracts.send_weekly_reports"
 
 
 def next_send_time(send_time, now=None):
@@ -106,6 +107,33 @@ def ensure_reminder_schedule(sender=None, **kwargs):
         planned = timezone.localtime(schedule.next_run).strftime("%H:%M") if schedule.next_run else None
         if planned != send_time or schedule.schedule_type != Schedule.DAILY:
             schedule.func = "contracts.tasks.send_due_reminders"
+            schedule.schedule_type = Schedule.DAILY
+            schedule.next_run = next_send_time(send_time)
+            schedule.save()
+    ensure_weekly_report_schedule(send_time)
+
+
+def ensure_weekly_report_schedule(send_time=None):
+    """Täglicher lokaler Tick; pro Abo entscheidet der gespeicherte Wochentag."""
+    from django.utils import timezone
+    from django_q.models import Schedule
+
+    from web import site_config
+
+    send_time = send_time or site_config.reminder_time()
+    schedule, created = Schedule.objects.get_or_create(
+        name=WEEKLY_REPORT_SCHEDULE_NAME,
+        defaults={
+            "func": "contracts.tasks.run_weekly_contract_reports",
+            "schedule_type": Schedule.DAILY,
+            "next_run": next_send_time(send_time),
+        },
+    )
+    if not created:
+        planned = timezone.localtime(schedule.next_run).strftime("%H:%M") if schedule.next_run else None
+        if planned != send_time or schedule.schedule_type != Schedule.DAILY or \
+                schedule.func != "contracts.tasks.run_weekly_contract_reports":
+            schedule.func = "contracts.tasks.run_weekly_contract_reports"
             schedule.schedule_type = Schedule.DAILY
             schedule.next_run = next_send_time(send_time)
             schedule.save()

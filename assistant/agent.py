@@ -275,18 +275,30 @@ def add_user_message(conversation, text, upload=None):
     Nachricht den Titel und markiert die Unterhaltung als "antwortet".
     Der Text der Datei wird erst im Worker erkannt.
     """
-    message = Message.objects.create(conversation=conversation, role=Message.Role.USER, content=text)
-    if upload is not None:
-        Attachment.objects.create(
-            conversation=conversation, message=message, file=upload,
-            original_name=upload.name[:255], size=upload.size,
-        )
-    if not conversation.title:
-        first_line = text.strip().splitlines()[0] if text.strip() else ""
-        conversation.title = (first_line or (upload.name if upload else ""))[:TITLE_LENGTH]
-    conversation.status = Conversation.Status.RUNNING
-    conversation.error = ""
-    conversation.save()
+    from django.db import transaction
+
+    uploads = [] if upload is None else list(upload) if isinstance(upload, (list, tuple)) else [upload]
+    stored = []
+    try:
+        with transaction.atomic():
+            message = Message.objects.create(conversation=conversation, role=Message.Role.USER, content=text)
+            for item in uploads:
+                attachment = Attachment.objects.create(
+                    conversation=conversation, message=message, file=item,
+                    original_name=item.name[:255], size=item.size,
+                )
+                stored.append(attachment)
+            if not conversation.title:
+                first_line = text.strip().splitlines()[0] if text.strip() else ""
+                conversation.title = (first_line or (uploads[0].name if uploads else ""))[:TITLE_LENGTH]
+            conversation.status = Conversation.Status.RUNNING
+            conversation.error = ""
+            conversation.save()
+    except Exception:
+        for attachment in stored:
+            if attachment.file:
+                attachment.file.delete(save=False)
+        raise
     return message
 
 

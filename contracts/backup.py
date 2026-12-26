@@ -76,6 +76,8 @@ BACKUP_MODELS = (
     "web.userpreferences",
     "web.sitesettings",
     "web.aiconfiguration",
+    "contracts.contractreportsubscription",
+    "contracts.weeklycontractreport",
     "contracts.provider",
     "contracts.category",
     "contracts.consumer",

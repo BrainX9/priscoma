@@ -3,6 +3,7 @@
 import logging
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -32,7 +33,7 @@ def create_manual_report(user, subscription):
     with transaction.atomic():
         # Sperre auf dem Benutzer verhindert zwei parallele erste Jobs, wenn
         # noch kein Bericht existiert, den select_for_update sperren könnte.
-        type(user).objects.select_for_update().filter(pk=user.pk).first()
+        get_user_model()._default_manager.select_for_update().filter(pk=user.pk).first()
         running = WeeklyContractReport.objects.select_for_update().filter(
             user=user, scheduled=False, status__in=(
                 WeeklyContractReport.Status.QUEUED, WeeklyContractReport.Status.RUNNING,

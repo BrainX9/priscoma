@@ -5707,3 +5707,9 @@ msgstr "Fehlerbehebung für den Berichts-Worker"
 
 msgid "Weekly reports now run correctly when no AI profile is selected."
 msgstr "Wöchentliche Berichte werden jetzt auch ohne ausgewähltes KI-Profil korrekt erstellt."
+
+msgid "AI model list loading fix"
+msgstr "Fehlerbehebung beim Laden der KI-Modellliste"
+
+msgid "Loading available models now submits the request to the AI settings page correctly."
+msgstr "Der Abruf verfügbarer Modelle sendet die Anfrage jetzt korrekt an die KI-Verwaltung."

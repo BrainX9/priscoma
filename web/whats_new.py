@@ -130,6 +130,9 @@ ENTRIES = (
     Entry("0.18.2", _("Weekly report worker fix"), (
         Item(_("Weekly reports now run correctly when no AI profile is selected.")),
     )),
+    Entry("0.18.3", _("AI model list loading fix"), (
+        Item(_("Loading available models now submits the request to the AI settings page correctly.")),
+    )),
 )
 
 

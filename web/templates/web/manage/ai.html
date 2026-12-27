@@ -165,7 +165,9 @@
       status.textContent = "{% filter escapejs %}{% translate 'Loading models…' %}{% endfilter %}";
       fetchButton.disabled = true;
       try {
-        var response = await fetch(form.action, {method: "POST", body: data,
+        // The form contains a hidden input named "action", which shadows
+        // the HTMLFormElement.action property. Read the attribute directly.
+        var response = await fetch(form.getAttribute("action") || window.location.href, {method: "POST", body: data,
           headers: {"X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value,
                     "X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin"});
         var result = await response.json();

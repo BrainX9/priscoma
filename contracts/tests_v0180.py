@@ -2,6 +2,7 @@
 
 from datetime import date
 from unittest.mock import patch
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
@@ -62,6 +63,15 @@ class ContractReportTests(TestCase):
         self.assertFalse(created_again)
         self.assertEqual(first.pk, second.pk)
         self.assertEqual(WeeklyContractReport.objects.filter(user=self.user).count(), 1)
+
+    @patch("contracts.report_jobs.queue_report")
+    def test_create_report_post_accepts_authenticated_request_user(self, queue):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("report_list"), {"action": "create_report"})
+        report = WeeklyContractReport.objects.get(user=self.user)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("report_detail", kwargs={"pk": report.pk}))
+        queue.assert_called_once_with(report)
 
     @patch("contracts.report_jobs.queue_report")
     def test_scheduled_reports_are_idempotent_per_user_and_week(self, queue):

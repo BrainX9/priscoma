@@ -163,6 +163,20 @@ def _build_contract(user, data, conversation):
     term_unit = _text(data, "term_unit") or None
     if term_unit and term_unit not in TERM_UNITS:
         raise ProposalError(f"“term_unit” must be one of {sorted(TERM_UNITS)}.")
+    notice_unit = _text(data, "notice_unit") or None
+    if notice_unit and notice_unit not in {"days", "weeks", "months"}:
+        raise ProposalError("“notice_unit” must be days, weeks or months.")
+    renewal_unit = _text(data, "renewal_unit") or None
+    if renewal_unit and renewal_unit not in TERM_UNITS:
+        raise ProposalError(f"“renewal_unit” must be one of {sorted(TERM_UNITS)}.")
+    renewal_value = _int(data, "renewal_value")
+    renewal_status = _text(data, "renewal_status") or ("yes" if renewal_value is not None or renewal_unit else "unknown")
+    if renewal_status and renewal_status not in {"yes", "no", "unknown"}:
+        raise ProposalError("“renewal_status” must be yes, no or unknown.")
+    if renewal_status == "yes" and not (renewal_value and renewal_unit):
+        raise ProposalError("An automatic renewal needs a period and unit.")
+    if renewal_status in {"no", "unknown"} and (renewal_value is not None or renewal_unit):
+        raise ProposalError("Only a contract with confirmed automatic renewal can have a renewal period.")
     contract = Contract(
         owner=user, name=_text(data, "name", 200, required=True),
         provider=_visible(user, Provider, _int(data, "provider_id"), "Contract partner"),
@@ -173,6 +187,8 @@ def _build_contract(user, data, conversation):
         contract_number=_text(data, "contract_number", 200),
         short_description=_text(data, "short_description", 255), notes=_text(data, "notes"),
         term_value=_int(data, "term_value"), term_unit=term_unit,
+        notice_value=_int(data, "notice_value"), notice_unit=notice_unit,
+        renewal_value=renewal_value, renewal_unit=renewal_unit,
     )
     _check(contract, exclude=["reference"])
     cost = _cost(data, contract.start_date)
@@ -180,9 +196,18 @@ def _build_contract(user, data, conversation):
     summary = [
         (_("Name"), contract.name), (_("Contract partner"), contract.provider.name),
         (_("Category"), str(contract.category)), (_("Consumer"), contract.consumer.name if contract.consumer else ""),
-        (_("Start date"), contract.start_date.isoformat() if contract.start_date else ""), (_("Contract number"), contract.contract_number),
+        (_("Start date"), contract.start_date.isoformat() if contract.start_date else _("Not available")),
+        (_("Contract number"), contract.contract_number),
         (_("Short description"), contract.short_description),
-        (_("Term"), f"{contract.term_value} {contract.get_term_unit_display()}" if contract.term_value else ""),
+        (_("Term"), f"{contract.term_value} {contract.get_term_unit_display()}" if contract.term_value else _("Not available")),
+        (_("Notice period"), f"{contract.notice_value} {contract.get_notice_unit_display()}"
+         if contract.notice_value is not None else _("Not available")),
+        (_("Automatic renewal"), (
+            f"{contract.renewal_value} {contract.get_renewal_unit_display()}"
+            if renewal_status == "yes" and contract.renewal_value
+            else _("No") if renewal_status == "no"
+            else _("Not available")
+        )),
         (_("Notes"), contract.notes),
     ]
     if cost:

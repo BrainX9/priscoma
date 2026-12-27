@@ -124,6 +124,9 @@ ENTRIES = (
         Item(_("Create a weekly report of upcoming cancellation deadlines and missing contract information. The structured facts remain available when AI summaries are unavailable.")),
         Item(_("Choose a personal report profile and subscribe to weekly email delivery. Report details are checked against your current contract access.")),
     )),
+    Entry("0.18.1", _("AI-assisted contract terms"), (
+        Item(_("When proposing a new contract, the AI assistant checks the start date, term, notice period and automatic renewal in the document and asks about missing details.")),
+    )),
 )
 
 

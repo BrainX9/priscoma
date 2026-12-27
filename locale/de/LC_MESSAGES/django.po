@@ -5695,3 +5695,9 @@ msgstr "Erstelle einen wöchentlichen Bericht mit anstehenden Kündigungsfristen
 
 msgid "Choose a personal report profile and subscribe to weekly email delivery. Report details are checked against your current contract access."
 msgstr "Wähle ein persönliches Berichtsprofil und abonniere den wöchentlichen E-Mail-Versand. Beim Anzeigen wird der Zugriff auf Vertragsdetails erneut geprüft."
+
+msgid "AI-assisted contract terms"
+msgstr "Vertragsdaten mit KI erfassen"
+
+msgid "When proposing a new contract, the AI assistant checks the start date, term, notice period and automatic renewal in the document and asks about missing details."
+msgstr "Beim Vorschlag eines neuen Vertrags prüft der KI-Assistent Vertragsbeginn, Laufzeit, Kündigungsfrist und automatische Verlängerung im Dokument und fragt fehlende Angaben im Dialog ab."

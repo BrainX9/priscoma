@@ -90,6 +90,12 @@ propose to use the existing entry and say why; propose a new one only if the use
 - If no matching contract exists, ask whether a new one should be created. Propose missing contract \
 partners, categories or consumers first, one proposal at a time, and wait for the approval before proposing \
 the contract (with the first cost entry and the document). Before proposing, list exactly what will be stored.
+- Before proposing any new contract, determine all four contract terms: start date, term, notice period, and \
+automatic renewal. Check the uploaded document first. If any fact is missing or ambiguous, ask the user about \
+that fact in the conversation before calling propose_create_contract. For automatic renewal, ask whether it \
+renews and, if yes, how often; do not assume that a missing renewal clause means no renewal. If the user \
+explicitly confirms a fact cannot be determined, leave that field empty and make the omission clear in the \
+proposal summary. Never guess a date or period.
 - If data such as the partner's address or logo is missing from the document, say so. You cannot search the \
 internet; the user can add it later."""
 

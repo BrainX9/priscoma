@@ -402,17 +402,26 @@ DOCUMENT_TOOLS = {
         "function": _propose("create_contract"),
         "description": (
             "Propose a new contract with existing partner and category, optionally a consumer (IDs from the "
-            "search tools), the start date, the first cost entry and the uploaded document. Needs approval. "
+            "search tools), its start date, term, notice period, automatic renewal, first cost entry and uploaded "
+            "document. Before calling this tool, inspect the document and ask the user about every missing or "
+            "ambiguous contract term. Ask whether automatic renewal applies and its period; omit renewal values "
+            "only after the user confirms there is no renewal or explicitly cannot determine it. Needs approval. "
             "Propose missing partners, categories or consumers first and wait for their approval."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "name": _TEXT, "provider_id": _ID, "category_id": _ID, "consumer_id": _ID,
-                "start_date": {"type": "string", "description": "YYYY-MM-DD"},
+                "start_date": {"type": "string", "description": "YYYY-MM-DD; ask the user if the document does not state it"},
                 "contract_number": _TEXT, "short_description": _TEXT, "notes": _TEXT,
-                "term_value": _ID,
+                "term_value": {"type": "integer", "description": "Contract term length; ask if missing"},
                 "term_unit": {"type": "string", "enum": ["days", "weeks", "months", "quarters", "years"]},
+                "notice_value": {"type": "integer", "description": "Notice period length; ask if missing"},
+                "notice_unit": {"type": "string", "enum": ["days", "weeks", "months"]},
+                "renewal_status": {"type": "string", "enum": ["yes", "no", "unknown"],
+                                   "description": "User-confirmed automatic renewal answer"},
+                "renewal_value": {"type": "integer", "description": "Automatic renewal period, only when renewal applies"},
+                "renewal_unit": {"type": "string", "enum": ["days", "weeks", "months", "quarters", "years"]},
                 "amount": {"type": "number"},
                 "payment_interval": {"type": "string", "enum": ["weekly", "monthly", "quarterly", "yearly"]},
                 "valid_from": {"type": "string", "description": "YYYY-MM-DD, default start_date, else today"},

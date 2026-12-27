@@ -109,7 +109,10 @@ def run_scheduled_reports():
 
 def run_report(report_id):
     with transaction.atomic():
-        report = WeeklyContractReport.objects.select_for_update().select_related(
+        # Nur den Bericht sperren: ``ai_configuration`` ist optional und
+        # select_related erzeugt dafür einen LEFT JOIN. PostgreSQL kann die
+        # nullable Seite dieses Joins nicht mit FOR UPDATE sperren.
+        report = WeeklyContractReport.objects.select_for_update(of=("self",)).select_related(
             "user", "ai_configuration",
         ).filter(pk=report_id).first()
         if not report or report.status != WeeklyContractReport.Status.QUEUED:

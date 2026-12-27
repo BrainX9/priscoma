@@ -5701,3 +5701,9 @@ msgstr "Vertragsdaten mit KI erfassen"
 
 msgid "When proposing a new contract, the AI assistant checks the start date, term, notice period and automatic renewal in the document and asks about missing details."
 msgstr "Beim Vorschlag eines neuen Vertrags prüft der KI-Assistent Vertragsbeginn, Laufzeit, Kündigungsfrist und automatische Verlängerung im Dokument und fragt fehlende Angaben im Dialog ab."
+
+msgid "Weekly report worker fix"
+msgstr "Fehlerbehebung für den Berichts-Worker"
+
+msgid "Weekly reports now run correctly when no AI profile is selected."
+msgstr "Wöchentliche Berichte werden jetzt auch ohne ausgewähltes KI-Profil korrekt erstellt."

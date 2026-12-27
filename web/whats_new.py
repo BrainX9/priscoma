@@ -127,6 +127,9 @@ ENTRIES = (
     Entry("0.18.1", _("AI-assisted contract terms"), (
         Item(_("When proposing a new contract, the AI assistant checks the start date, term, notice period and automatic renewal in the document and asks about missing details.")),
     )),
+    Entry("0.18.2", _("Weekly report worker fix"), (
+        Item(_("Weekly reports now run correctly when no AI profile is selected.")),
+    )),
 )
 
 

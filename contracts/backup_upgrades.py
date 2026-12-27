@@ -372,6 +372,15 @@ VERSIONS = (
         },
         no_changes,
     ),
+    BackupVersion(
+        "0.18.2",
+        {
+            "contracts": ["0020_contractreportsubscription_weeklycontractreport"],
+            "web": ["0015_ai_profile_runtime_options"],
+            "assistant": ["0006_ai_test_jobs"],
+        },
+        no_changes,
+    ),
 )
 
 CURRENT = VERSIONS[-1]

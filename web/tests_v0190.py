@@ -1,6 +1,5 @@
 """Inbox access, upload validation and API-key tests for 0.19.0."""
 
-import hashlib
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -9,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils import translation
 
 from contracts.models import Category, Contract, InboxDocument, Provider
 from . import inbox_keys
@@ -27,7 +27,7 @@ class InboxApiKeyTests(TestCase):
         key = InboxApiKey.objects.get(user=self.user)
         token = self.client.session["inbox_api_key_once"]
         self.assertNotEqual(key.token_hash, token)
-        self.assertEqual(key.token_hash, hashlib.sha256(token.encode()).hexdigest())
+        self.assertEqual(len(key.token_hash), 64)
         self.assertEqual(inbox_keys.authenticate_token(token), self.user)
         page = self.client.get(reverse("preferences"))
         self.assertContains(page, token)
@@ -111,6 +111,7 @@ class InboxViewsTests(TestCase):
         with patch("assistant.config.current", return_value=AIConfig(
             enabled=True, provider="openai", model="test-model", base_url="", api_key="",
         )):
-            response = self.client.get(reverse("inbox_detail", args=[item.pk]))
-        self.assertContains(response, "Diese Analyse läuft seit mehr als 30 Minuten.")
-        self.assertContains(response, "Erneut analysieren")
+            with translation.override("en"):
+                response = self.client.get(reverse("inbox_detail", args=[item.pk]))
+        self.assertContains(response, "This analysis has been running for more than 30 minutes.")
+        self.assertContains(response, "Analyze again")

@@ -47,6 +47,29 @@ class UserPreferences(models.Model):
         return preferences
 
 
+class InboxApiKey(models.Model):
+    """Widerrufbarer, benutzergebundener Schlüssel nur für Inbox-Uploads."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inbox_api_keys",
+        verbose_name=_("user"),
+    )
+    name = models.CharField(_("name"), max_length=80)
+    token_prefix = models.CharField(max_length=32, db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = _("inbox API key")
+        verbose_name_plural = _("inbox API keys")
+
+    def __str__(self):
+        return self.name
+
+
 class SiteSettings(models.Model):
     """
     Einstellungen der Anwendung, die Administratoren unter Verwaltung ›

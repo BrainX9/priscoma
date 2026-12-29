@@ -48,6 +48,7 @@ def create_manual_report(user, subscription):
             ai_configuration=subscription.ai_configuration,
             profile_was_selected=subscription.profile_was_selected,
             profile_name=subscription.profile_name,
+            summary_prompt=subscription.summary_prompt,
         )
     try:
         queue_report(report)
@@ -77,6 +78,7 @@ def run_scheduled_reports():
                 "ai_configuration": subscription.ai_configuration,
                 "profile_was_selected": subscription.profile_was_selected,
                 "profile_name": subscription.profile_name,
+                "summary_prompt": subscription.summary_prompt,
                 "email_status": WeeklyContractReport.EmailStatus.PENDING,
             },
         )

@@ -1,0 +1,14 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Upload document" %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'inbox_list' %}">{% translate "Document inbox" %}</a></li><li class="breadcrumb-item active" aria-current="page">{% translate "Upload document" %}</li></ol></nav>
+<h1 class="h3 mb-3">{% translate "Upload document" %}</h1>
+<p class="text-secondary">{% translate "Allowed: PDF, JPG, PNG, WebP, TXT and EML. Office files are not accepted. Maximum file size: 20 MB." %}</p>
+<form method="post" enctype="multipart/form-data" class="card card-body" style="max-width: 48rem">
+  {% csrf_token %}
+  {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endfor %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="d-flex gap-2"><button class="btn btn-primary">{% translate "Add to inbox" %}</button><a class="btn btn-link" href="{% url 'inbox_list' %}">{% translate "Cancel" %}</a></div>
+</form>
+{% endblock %}

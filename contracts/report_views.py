@@ -47,6 +47,11 @@ class ContractReportsView(LoginRequiredMixin, View):
             form.save()
             messages.success(request, _("Report settings saved."))
             return redirect("report_list")
+        if action == "reset_prompt":
+            subscription.summary_prompt = ""
+            subscription.save(update_fields=["summary_prompt", "updated_at"])
+            messages.success(request, _("The AI report prompt has been reset to the default."))
+            return redirect("report_list")
         if action == "create_report":
             report, created = report_jobs.create_manual_report(request.user, subscription)
             if created:

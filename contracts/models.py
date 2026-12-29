@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import connection, models, transaction
 from django.utils import timezone
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.utils.translation import gettext_lazy as _
 from guardian.models import GroupObjectPermissionBase, UserObjectPermissionBase
 
@@ -568,6 +568,106 @@ class Document(models.Model):
                 raise ValidationError({"paperless_document_id": _("Please enter the document ID from Paperless.")})
 
 
+class InboxDocument(models.Model):
+    """Noch keinem Vertrag zugeordnetes, benutzergebundenes Dokument."""
+
+    class Status(models.TextChoices):
+        NEW = "new", _("new")
+        ANALYZING = "analyzing", _("analysis running")
+        ANALYZED = "analyzed", _("analysis complete")
+        ASSIGNED = "assigned", _("assigned")
+        ERROR = "error", _("error")
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inbox_documents",
+        verbose_name=_("owner"),
+    )
+    file = models.FileField(
+        _("file"), upload_to=documents.inbox_upload_to, max_length=documents.MAX_PATH_LENGTH,
+        blank=True, validators=[documents.validate_inbox_file],
+    )
+    original_name = models.CharField(_("file name"), max_length=255)
+    sha256 = models.CharField(max_length=64, db_index=True)
+    status = models.CharField(_("status"), max_length=20, choices=Status.choices, default=Status.NEW)
+    analysis_error = models.CharField(max_length=80, blank=True)
+    analysis_run_id = models.UUIDField(null=True, blank=True, editable=False)
+    analysis_claimed = models.BooleanField(default=False, editable=False)
+    analysis_started_at = models.DateTimeField(null=True, blank=True)
+    analyzed_at = models.DateTimeField(null=True, blank=True)
+    document = models.OneToOneField(
+        Document, on_delete=models.CASCADE, null=True, blank=True, related_name="inbox_item",
+        verbose_name=_("contract document"),
+    )
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("inbox document")
+        verbose_name_plural = _("inbox documents")
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["owner", "status", "created_at"], name="inbox_owner_status_idx")]
+        constraints = [models.CheckConstraint(
+            condition=(
+                models.Q(status="assigned", document__isnull=False, file="")
+                | (~models.Q(status="assigned") & models.Q(document__isnull=True) & ~models.Q(file=""))
+            ),
+            name="inbox_assigned_matches_document",
+        )]
+
+    def __str__(self):
+        return self.original_name
+
+    @property
+    def filename(self):
+        return posixpath.basename(self.file.name) if self.file else ""
+
+
+class InboxSuggestion(models.Model):
+    """Serverseitig validierter KI-Vorschlag, der nie selbst Daten ändert."""
+
+    class Kind(models.TextChoices):
+        MATCH = "match", _("possible contract match")
+        CONTRACT_FIELD = "contract_field", _("contract change")
+        CREATE_CONTRACT = "create_contract", _("new contract")
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("waiting for approval")
+        ACCEPTED = "accepted", _("accepted")
+        REJECTED = "rejected", _("rejected")
+        FAILED = "failed", _("failed")
+
+    inbox_document = models.ForeignKey(
+        InboxDocument, on_delete=models.CASCADE, related_name="suggestions", verbose_name=_("inbox document"),
+    )
+    kind = models.CharField(_("type"), max_length=24, choices=Kind.choices)
+    contract = models.ForeignKey(
+        Contract, on_delete=models.CASCADE, null=True, blank=True, related_name="inbox_suggestions",
+        verbose_name=_("contract"),
+    )
+    field_name = models.CharField(max_length=40, blank=True)
+    previous_value = models.TextField(blank=True)
+    proposed_value = models.TextField(blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    evidence = models.TextField(blank=True)
+    confidence = models.DecimalField(
+        max_digits=4, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(1)],
+    )
+    data = models.JSONField(default=dict, blank=True)
+    status = models.CharField(_("status"), max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("inbox suggestion")
+        verbose_name_plural = _("inbox suggestions")
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["inbox_document", "status"], name="inbox_suggestion_status_idx")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.inbox_document_id})"
+
+
 class CostEntry(models.Model):
     """
     Kosten mit Startdatum
@@ -924,6 +1024,11 @@ class ContractReportSubscription(models.Model):
     )
     profile_was_selected = models.BooleanField(default=False, editable=False)
     profile_name = models.CharField(max_length=200, blank=True, editable=False)
+    summary_prompt = models.TextField(
+        _("AI report prompt"), blank=True,
+        help_text=_("Personal instructions for the AI summary. Leave empty to use the default."),
+        validators=[MaxLengthValidator(4000)],
+    )
     lookahead_days = models.PositiveSmallIntegerField(
         _("days to look ahead for cancellation deadlines"), default=30,
         validators=[MinValueValidator(1), MaxValueValidator(365)],
@@ -979,6 +1084,7 @@ class WeeklyContractReport(models.Model):
     )
     profile_was_selected = models.BooleanField(default=False)
     profile_name = models.CharField(max_length=200, blank=True)
+    summary_prompt = models.TextField(blank=True)
     provider = models.CharField(max_length=20, blank=True)
     model = models.CharField(max_length=200, blank=True)
     source_contract_ids = models.JSONField(default=list, blank=True)

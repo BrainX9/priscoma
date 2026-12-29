@@ -4,7 +4,7 @@ from django.views.generic import RedirectView
 
 from contracts import report_views
 
-from . import document_views, manage_views, views
+from . import document_views, inbox_api, inbox_views, manage_views, views
 from .bulk_sharing import BulkSharingView
 
 urlpatterns = [
@@ -15,6 +15,19 @@ urlpatterns = [
     path("contracts/", views.ContractListView.as_view(), name="contract_list"),
     path("reports/", report_views.ContractReportsView.as_view(), name="report_list"),
     path("reports/<int:pk>/", report_views.ContractReportDetailView.as_view(), name="report_detail"),
+    # Dokumenten-Inbox (Version 0.19.0)
+    path("inbox/", inbox_views.InboxListView.as_view(), name="inbox_list"),
+    path("inbox/upload/", inbox_views.InboxUploadView.as_view(), name="inbox_upload"),
+    path("inbox/<int:pk>/", inbox_views.InboxDetailView.as_view(), name="inbox_detail"),
+    path("inbox/<int:pk>/file/", inbox_views.InboxFileView.as_view(), name="inbox_file"),
+    path("inbox/<int:pk>/delete/", inbox_views.InboxDeleteView.as_view(), name="inbox_delete"),
+    path("inbox/<int:pk>/analyze/", inbox_views.InboxAnalyzeView.as_view(), name="inbox_analyze"),
+    path("inbox/<int:pk>/assign/", inbox_views.InboxAssignView.as_view(), name="inbox_assign"),
+    path(
+        "inbox/<int:item_pk>/suggestions/<int:pk>/<str:decision>/",
+        inbox_views.InboxSuggestionDecisionView.as_view(), name="inbox_suggestion_decision",
+    ),
+    path("api/v1/inbox/documents/", inbox_api.upload_inbox_document, name="inbox_api_upload"),
     # Version 0.13.0: Freigaben für mehrere Einträge
     path("contracts/sharing/", BulkSharingView.as_view(kind="contract"), name="contract_bulk_sharing"),
     path("contracts/new/", views.ContractCreateView.as_view(), name="contract_create"),
@@ -107,6 +120,11 @@ urlpatterns = [
     path("setup/", views.FirstAdminView.as_view(), name="first_admin"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("accounts/settings/", views.PreferencesView.as_view(), name="preferences"),
+    path("accounts/inbox-api-keys/", inbox_views.InboxApiKeyCreateView.as_view(), name="inbox_api_key_create"),
+    path(
+        "accounts/inbox-api-keys/<int:pk>/revoke/", inbox_views.InboxApiKeyRevokeView.as_view(),
+        name="inbox_api_key_revoke",
+    ),
     path("accounts/password/", views.WebPasswordChangeView.as_view(), name="password_change"),
     path("accounts/password/reset/", views.WebPasswordResetView.as_view(), name="password_reset"),
     path("accounts/password/reset/done/", views.WebPasswordResetDoneView.as_view(), name="password_reset_done"),

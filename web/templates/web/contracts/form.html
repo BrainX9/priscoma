@@ -11,6 +11,10 @@
 </nav>
 <h1 class="h3 mb-4">{% if object %}{% translate "Edit contract" %}{% else %}{% translate "New contract" %}{% endif %}</h1>
 
+{% if inbox_suggestion %}
+<div class="alert alert-info" role="status">{% translate "Review the values suggested from the inbox document. Nothing is saved until you submit this form." %}</div>
+{% endif %}
+
 <form method="post" novalidate style="max-width: 48rem">
   {% csrf_token %}
   {% if form.non_field_errors %}

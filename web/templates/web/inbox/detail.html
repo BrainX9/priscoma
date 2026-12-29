@@ -1,0 +1,38 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{{ item.original_name }} · {% translate "Document inbox" %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'inbox_list' %}">{% translate "Document inbox" %}</a></li><li class="breadcrumb-item active" aria-current="page">{{ item.original_name }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><h1 class="h3">{{ item.original_name }}</h1><p class="text-secondary mb-0">{{ item.get_status_display }} · {{ item.created_at|date:"SHORT_DATETIME_FORMAT" }}</p></div><a class="btn btn-outline-secondary" href="{% url 'inbox_file' item.pk %}"><i class="bi bi-eye me-1" aria-hidden="true"></i>{% translate "Preview document" %}</a></div>
+{% if item.status == "error" %}<div class="alert alert-warning" role="status">{% if item.analysis_error == "ai_unavailable" %}{% translate "AI analysis is unavailable. Configure and enable an AI language model to analyze this document." %}{% elif item.analysis_error == "no_text" %}{% translate "No readable text was found in this document." %}{% elif item.analysis_error == "queue_failed" %}{% translate "The background worker could not start the analysis. Try again later." %}{% else %}{% translate "The analysis failed. You can try again." %}{% endif %}</div>{% endif %}
+{% if analysis_stale %}<div class="alert alert-warning" role="status">{% translate "This analysis has been running for more than 30 minutes. You can start it again." %}</div>{% endif %}
+{% if item.document_id %}<div class="alert alert-success">{% translate "This document is attached to" %} <a href="{% url 'contract_detail' item.document.contract_id %}">{{ item.document.contract.name }}</a>.</div>{% endif %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if ai_available and item.status != "assigned" %}{% if item.status != "analyzing" or analysis_stale %}<form method="post" action="{% url 'inbox_analyze' item.pk %}">{% csrf_token %}<button class="btn btn-outline-primary"><i class="bi bi-stars me-1" aria-hidden="true"></i>{% if item.status == "analyzed" or analysis_stale %}{% translate "Analyze again" %}{% else %}{% translate "Analyze with AI" %}{% endif %}</button></form>{% endif %}{% endif %}
+  {% if item.status != "assigned" and item.status != "analyzing" %}
+  <form method="post" action="{% url 'inbox_assign' item.pk %}" class="d-flex gap-2">{% csrf_token %}{{ assignment_form.contract }}<button class="btn btn-primary">{% translate "Attach to contract" %}</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'inbox_delete' item.pk %}" onsubmit="return confirm('{% translate "Delete this inbox document?" %}');">{% csrf_token %}<button class="btn btn-outline-danger">{% translate "Delete" %}</button></form>
+</div>
+{% if ai_available %}<p class="small text-secondary">{% blocktranslate with provider=ai_provider model=ai_model %}When you start analysis, document text and the listed visible contract facts are sent to {{ provider }} ({{ model }}).{% endblocktranslate %}</p>{% endif %}
+
+<h2 class="h4 mt-4">{% translate "AI suggestions" %}</h2>
+{% if suggestions %}
+<div class="d-grid gap-3">
+{% for row in suggestions %}{% with suggestion=row.suggestion %}
+<section class="card"><div class="card-body">
+  <h3 class="h6">{{ suggestion.get_kind_display }}{% if suggestion.contract %}: {{ suggestion.contract.name }}{% endif %}</h3>
+  {% if suggestion.kind == "match" %}<p>{{ suggestion.evidence }}{% if suggestion.confidence is not None %} <span class="text-secondary">({{ suggestion.confidence|floatformat:0 }}%)</span>{% endif %}</p>
+  {% elif suggestion.kind == "contract_field" %}<p><strong>{{ suggestion.field_name }}</strong>: {{ suggestion.previous_value }} → <strong>{{ suggestion.proposed_value }}</strong>{% if suggestion.valid_from %}<br>{% translate "Valid from" %}: {{ suggestion.valid_from }}{% endif %}</p>{% if suggestion.evidence %}<blockquote class="blockquote-footer">{{ suggestion.evidence }}</blockquote>{% endif %}
+  {% elif suggestion.kind == "create_contract" %}<p>{{ suggestion.data.name }}{% if suggestion.data.contract_number %} · {% translate "Contract number" %}: {{ suggestion.data.contract_number }}{% endif %}</p>{% endif %}
+  {% if suggestion.status == "pending" %}<div class="d-flex flex-wrap gap-2">
+    {% if suggestion.kind == "create_contract" %}{% if can_create_contract %}<a class="btn btn-primary btn-sm" href="{% url 'contract_create' %}?inbox_suggestion={{ suggestion.pk }}">{% translate "Review in contract form" %}</a>{% endif %}
+    {% elif row.can_accept %}<form method="post" action="{% url 'inbox_suggestion_decision' item.pk suggestion.pk 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm">{% translate "Accept suggestion" %}</button></form>{% endif %}
+    <form method="post" action="{% url 'inbox_suggestion_decision' item.pk suggestion.pk 'reject' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">{% translate "Reject suggestion" %}</button></form>
+  </div>{% else %}<p class="small text-secondary mb-0">{{ suggestion.get_status_display }}</p>{% endif %}
+</div></section>
+{% endwith %}{% endfor %}
+</div>
+{% elif item.status == "analyzed" %}<p class="text-secondary">{% translate "The analysis did not find any suggestions." %}</p>
+{% else %}<p class="text-secondary">{% translate "Run an AI analysis to receive optional contract matching and change suggestions." %}</p>{% endif %}
+{% endblock %}

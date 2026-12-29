@@ -20,6 +20,17 @@ def queue_answer(conversation):
     async_task("assistant.tasks.answer_conversation", conversation.pk, group="assistant")
 
 
+def queue_inbox_analysis(document_id, run_id):
+    """Reiht genau einen bestätigten Inbox-Analyseversuch ein."""
+    async_task("assistant.tasks.analyze_inbox_document", document_id, run_id, group="assistant-inbox")
+
+
+def analyze_inbox_document(document_id, run_id):
+    from .inbox_analysis import analyze_inbox_document as analyze
+
+    return analyze(document_id, run_id)
+
+
 def run_ai_test_step(job_id):
     """Führt genau einen Prüfschritt der KI-Verwaltung im Worker aus."""
     from .selftest import run_job_step

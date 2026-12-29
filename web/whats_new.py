@@ -133,6 +133,12 @@ ENTRIES = (
     Entry("0.18.3", _("AI model list loading fix"), (
         Item(_("Loading available models now submits the request to the AI settings page correctly.")),
     )),
+    Entry("0.19.0", _("Document inbox and report prompt settings"), (
+        Item(_("Upload documents to a personal inbox, then review AI suggestions before changing contracts.")),
+        Item(_("Inbox API keys are personal, shown once, stored as hashes and can be revoked at any time.")),
+        Item(_("Office documents are rejected by inbox uploads; supported PDFs, images and text files can be assigned manually.")),
+        Item(_("Personal report prompts can be edited and reset to the built-in default.")),
+    )),
 )
 
 

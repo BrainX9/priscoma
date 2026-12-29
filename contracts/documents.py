@@ -46,6 +46,7 @@ CONTENT_TYPES = {
     "eml": "message/rfc822",
 }
 ALLOWED_EXTENSIONS = tuple(CONTENT_TYPES)
+INBOX_ALLOWED_EXTENSIONS = ("pdf", "jpg", "jpeg", "png", "webp", "txt", "eml")
 # Diese Typen öffnet der Browser direkt (neuer Tab), alle anderen werden
 # heruntergeladen.
 INLINE_EXTENSIONS = {"pdf", "jpg", "jpeg", "png", "webp"}
@@ -108,6 +109,15 @@ def document_upload_to(instance, filename):
     return available_name(field.storage, contract_folder(instance.contract), clean_filename(filename))
 
 
+def inbox_upload_to(instance, filename):
+    """Upload-Pfad für noch nicht zugeordnete Inbox-Dokumente."""
+    import uuid
+
+    field = instance._meta.get_field("file")
+    folder = posixpath.join("inbox", str(instance.owner_id), uuid.uuid4().hex)
+    return available_name(field.storage, folder, clean_filename(filename))
+
+
 def validate_document_file(value):
     """
     Prüft Endung und Größe einer neu hochgeladenen Datei. Bereits
@@ -129,6 +139,52 @@ def validate_document_file(value):
         )
 
 
+def validate_inbox_file(value):
+    """Inbox-Dateitypen: Office-Dateien werden bewusst nicht angenommen."""
+    if not value or getattr(value, "_committed", True):
+        return
+    if extension(value.name) not in INBOX_ALLOWED_EXTENSIONS:
+        raise ValidationError(
+            _("This file type is not supported in the inbox. Allowed: %(types)s."),
+            code="inbox_document_type",
+            params={"types": ", ".join(ext.upper() for ext in INBOX_ALLOWED_EXTENSIONS if ext != "jpeg")},
+        )
+    if value.size > MAX_UPLOAD_SIZE:
+        raise ValidationError(
+            _("The file may be at most %(size)s."),
+            code="document_too_large",
+            params={"size": filesizeformat(MAX_UPLOAD_SIZE)},
+        )
+    # Check the contents of binary formats as well as their filename suffix.
+    # Text and EML are parsed as data and do not have a reliable magic header.
+    position = value.tell() if hasattr(value, "tell") else 0
+    try:
+        value.seek(0)
+        ext = extension(value.name)
+        if ext == "pdf":
+            valid = value.read(5) == b"%PDF-"
+        elif ext in {"jpg", "jpeg", "png", "webp"}:
+            from PIL import Image
+
+            expected = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP"}[ext]
+            with Image.open(value) as image:
+                valid = image.format == expected
+                image.verify()
+        else:
+            valid = True
+    except Exception:
+        valid = False
+    finally:
+        try:
+            value.seek(position)
+        except (AttributeError, OSError):
+            pass
+    if not valid:
+        raise ValidationError(
+            _("The file contents do not match the selected file type."), code="inbox_document_content",
+        )
+
+
 def delete_file_on_commit(field_file):
     """
     Löscht eine Datei erst nach erfolgreicher Transaktion und danach leere
@@ -147,7 +203,7 @@ def delete_file_on_commit(field_file):
 
 # Ordner, unterhalb derer leere Unterordner entfernt werden (auch Anhänge
 # des KI-Assistenten, Version 0.8b)
-CLEANUP_ROOTS = (DOCUMENT_DIR, "assistant")
+CLEANUP_ROOTS = (DOCUMENT_DIR, "assistant", "inbox")
 
 
 def remove_empty_folders(storage, folder):

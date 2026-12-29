@@ -66,6 +66,10 @@
              {% if url_name == 'report_list' or url_name == 'report_detail' %}aria-current="page"{% endif %}>
             <i class="bi bi-clipboard-data" aria-hidden="true"></i>{% translate "Reports" %}
           </a>
+          <a class="app-nav-link{% if 'inbox_' in url_name %} active{% endif %}" href="{% url 'inbox_list' %}"
+             {% if 'inbox_' in url_name %}aria-current="page"{% endif %}>
+            <i class="bi bi-inbox" aria-hidden="true"></i>{% translate "Document inbox" %}
+          </a>
           {% if assistant_available %}
           <a class="app-nav-link{% if 'assistant_' in url_name %} active{% endif %}" href="{% url 'assistant_home' %}"
              {% if url_name == 'assistant_home' %}aria-current="page"{% endif %}>

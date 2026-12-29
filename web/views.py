@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model, login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import ProtectedError, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -201,6 +201,19 @@ class PreferencesView(LoginRequiredMixin, UpdateView):
 
     def get_object(self, queryset=None):
         return UserPreferences.for_user(self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from .inbox_forms import InboxApiKeyForm
+        from .models import InboxApiKey
+
+        context.update({
+            "inbox_api_keys": InboxApiKey.objects.filter(user=self.request.user).order_by("-created_at"),
+            "inbox_api_key_form": InboxApiKeyForm(),
+            "inbox_api_key_once": self.request.session.pop("inbox_api_key_once", ""),
+            "inbox_api_key_name_once": self.request.session.pop("inbox_api_key_name_once", ""),
+        })
+        return context
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -719,13 +732,82 @@ class ContractCreateView(LoginRequiredMixin, PermissionRequiredMixin, ContractFo
     template_name = "web/contracts/form.html"
     permission_required = "contracts.add_contract"
 
+    def get_inbox_suggestion(self):
+        suggestion_id = self.request.GET.get("inbox_suggestion")
+        if not suggestion_id:
+            return None
+        from contracts.models import InboxSuggestion
+
+        return get_object_or_404(
+            InboxSuggestion.objects.select_related("inbox_document"),
+            pk=suggestion_id, kind=InboxSuggestion.Kind.CREATE_CONTRACT,
+            status=InboxSuggestion.Status.PENDING, inbox_document__owner=self.request.user,
+            inbox_document__status="analyzed",
+        )
+
+    def get_initial(self):
+        initial = super().get_initial()
+        suggestion = self.get_inbox_suggestion()
+        self.inbox_suggestion = suggestion
+        if suggestion is None:
+            return initial
+        data = suggestion.data
+        for field in (
+            "name", "short_description", "contract_number", "start_date", "term_value", "term_unit",
+            "notice_value", "notice_unit", "renewal_value", "renewal_unit",
+        ):
+            if field in data:
+                initial[field] = data[field]
+        for field, model in (("provider_id", Provider), ("category_id", Category), ("consumer_id", Consumer)):
+            candidate = data.get(field)
+            if candidate and perms.visible_to(self.request.user, model.objects.all()).filter(pk=candidate).exists():
+                initial[field.removesuffix("_id")] = candidate
+        return initial
+
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "user": self.request.user}
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        from django.db import transaction
+
+        if self.request.GET.get("inbox_suggestion"):
+            from contracts.inbox import assign_to_contract
+            from contracts.models import InboxSuggestion
+
+            try:
+                with transaction.atomic():
+                    suggestion = InboxSuggestion.objects.select_for_update().select_related(
+                        "inbox_document",
+                    ).get(
+                        pk=self.request.GET["inbox_suggestion"],
+                        kind=InboxSuggestion.Kind.CREATE_CONTRACT,
+                        status=InboxSuggestion.Status.PENDING,
+                        inbox_document__owner=self.request.user,
+                        inbox_document__status="analyzed",
+                    )
+                    self.object = form.save()
+                    assign_to_contract(suggestion.inbox_document, self.request.user, self.object)
+                    suggestion.status = InboxSuggestion.Status.ACCEPTED
+                    suggestion.decided_at = timezone.now()
+                    suggestion.save(update_fields=["status", "decided_at"])
+            except Exception as error:
+                from contracts.inbox import InboxBusy
+
+                if isinstance(error, (InboxBusy, ValidationError, PermissionDenied)):
+                    form.add_error(None, _("The inbox document could not be attached. Review it and try again."))
+                    return self.form_invalid(form)
+                raise
+        else:
+            self.object = form.save()
         messages.success(self.request, _("The contract has been created. You can now add its costs."))
-        return response
+        return redirect(self.get_success_url())
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if "inbox_suggestion" not in self.__dict__:
+            self.inbox_suggestion = self.get_inbox_suggestion()
+        context["inbox_suggestion"] = self.inbox_suggestion
+        return context
 
     def get_success_url(self):
         return reverse("contract_detail", args=[self.object.pk])

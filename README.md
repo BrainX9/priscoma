@@ -8,7 +8,7 @@
 
 **Keep track of every contract, subscription and insurance policy in your household – self-hosted, private and shareable.**
 
-[![Version](https://img.shields.io/badge/version-0.18.3-4f46e5)](#roadmap)
+[![Version](https://img.shields.io/badge/version-0.19.0-4f46e5)](#roadmap)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2%20LTS-092e20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -50,6 +50,8 @@ The user interface is available in **English and German** (per user).
 - Automatic reference numbers per year (e.g. `20260001`)
 - Cost history with payment interval (weekly, monthly, quarterly, yearly); the current amount is picked by date
 - Weekly, private contract reports with cancellation deadlines and missing information, optional AI summaries and email delivery
+- Personal document inbox with manual contract assignment, optional AI matching and contract detail suggestions that require review
+- Per-user, revocable inbox API keys for document uploads; Office files are rejected in the inbox
 - **Documents** per contract: upload files (PDF, images, Office, up to 20 MB) or link Paperless-ngx documents, and attach them to cost entries
 - Monthly and yearly totals, converted to a monthly basis
 - Live search, filters with several values each (e.g. two consumers) and sorting; totals follow the filter
@@ -238,6 +240,7 @@ Priscoma needs only a few settings before it starts. They are in the block `x-ap
 | [Environment variables](docs/variables.md) | All variables in four groups – required, optional, advanced, archived – and where to set them (Compose file or `.env`) |
 | [Configuration](docs/configuration.md) | Users and sharing, settings in the app, email and reminders, single sign-on, notes with Markdown, documents, Paperless-ngx, AI assistant (also Ollama, document AI for scans and photos), version and updates, reverse proxy (Nginx, Caddy, Traefik, Nginx Proxy Manager) |
 | [Operations](docs/operations.md) | Updates, backup and restore, export and import of all data as one file, restart with an encrypted folder |
+| [Inbox API](docs/inbox-api.md) | Personal API keys and multipart upload endpoint for PDF, images and text/email files |
 | [Development](docs/development.md) | Local development, translations, tests, project structure |
 
 ## Roadmap

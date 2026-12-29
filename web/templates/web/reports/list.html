@@ -10,10 +10,13 @@
 <section class="card card-body mb-4">
   <h2 class="h5">{% translate "Weekly email" %}</h2>
   <p class="text-secondary">{% translate "Choose when to receive your personal report. Email is sent in the application time zone." %}</p>
-  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save_subscription">
+  <form method="post">{% csrf_token %}
     {% for field in form %}<div class="mb-3">{% if field.field.widget.input_type == "checkbox" %}<div class="form-check">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>{% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>{% endfor %}
     {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
-    <button class="btn btn-outline-primary">{% translate "Save settings" %}</button>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-primary" name="action" value="save_subscription">{% translate "Save settings" %}</button>
+      <button class="btn btn-outline-secondary" name="action" value="reset_prompt">{% translate "Reset prompt to default" %}</button>
+    </div>
   </form>
 </section>
 <h2 class="h4">{% translate "Report history" %}</h2>

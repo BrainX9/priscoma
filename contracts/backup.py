@@ -84,6 +84,8 @@ BACKUP_MODELS = (
     "contracts.paymentmethod",
     "contracts.contract",
     "contracts.document",
+    "contracts.inboxdocument",
+    "contracts.inboxsuggestion",
     "contracts.costentry",
     "contracts.reminder",
     "contracts.provideruserobjectpermission",
@@ -107,12 +109,13 @@ FILE_FIELDS = (
     ("contracts.provider", "logo"),
     ("contracts.paymentmethod", "icon"),
     ("contracts.document", "file"),
+    ("contracts.inboxdocument", "file"),
     ("assistant.attachment", "file"),
 )
 
 # Ordner unter MEDIA_ROOT, die der Import ersetzt. Dateien im Backup müssen
 # in einem dieser Ordner liegen.
-MEDIA_DIRS = ("logos", "payment_icons", "documents", "assistant")
+MEDIA_DIRS = ("logos", "payment_icons", "documents", "assistant", "inbox")
 
 # Apps, deren Migrationsstand im Manifest steht. Beim Import werden nur die
 # eigenen Apps verglichen (backup_upgrades.OWN_APPS).

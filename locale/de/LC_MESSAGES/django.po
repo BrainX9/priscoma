@@ -5713,3 +5713,165 @@ msgstr "Fehlerbehebung beim Laden der KI-Modellliste"
 
 msgid "Loading available models now submits the request to the AI settings page correctly."
 msgstr "Der Abruf verfügbarer Modelle sendet die Anfrage jetzt korrekt an die KI-Verwaltung."
+
+msgid "Document inbox"
+msgstr "Dokumenten-Eingang"
+
+msgid "Inbox API keys"
+msgstr "Inbox-API-Schlüssel"
+
+msgid "Keys can upload files only to your document inbox. The full key is shown once and is not included in backups."
+msgstr "Schlüssel können Dateien nur in Ihren Dokumenten-Eingang hochladen. Der vollständige Schlüssel wird einmal angezeigt und nicht in Backups aufgenommen."
+
+msgid "Copy this key now. It cannot be shown again:"
+msgstr "Kopieren Sie diesen Schlüssel jetzt. Er kann nicht erneut angezeigt werden:"
+
+msgid "Create API key"
+msgstr "API-Schlüssel erstellen"
+
+msgid "Key name"
+msgstr "Name des Schlüssels"
+
+msgid "Last used"
+msgstr "Zuletzt verwendet"
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "You have no API keys."
+msgstr "Sie haben keine API-Schlüssel."
+
+msgid "Enter a name for the API key."
+msgstr "Geben Sie einen Namen für den API-Schlüssel ein."
+
+msgid "You can have at most 20 active API keys."
+msgstr "Sie können höchstens 20 aktive API-Schlüssel haben."
+
+msgid "Upload document"
+msgstr "Dokument hochladen"
+
+msgid "Allowed: PDF, JPG, PNG, WebP, TXT and EML. Office files are not accepted. Maximum file size: 20 MB."
+msgstr "Erlaubt: PDF, JPG, PNG, WebP, TXT und EML. Office-Dateien werden nicht angenommen. Maximale Dateigröße: 20 MB."
+
+msgid "Add to inbox"
+msgstr "Zum Eingang hinzufügen"
+
+msgid "Preview document"
+msgstr "Dokument anzeigen"
+
+msgid "AI suggestions"
+msgstr "KI-Vorschläge"
+
+msgid "Analyze with AI"
+msgstr "Mit KI analysieren"
+
+msgid "Analyze again"
+msgstr "Erneut analysieren"
+
+msgid "Attach to contract"
+msgstr "Vertrag zuordnen"
+
+msgid "Accept suggestion"
+msgstr "Vorschlag übernehmen"
+
+msgid "Reject suggestion"
+msgstr "Vorschlag ablehnen"
+
+msgid "Review in contract form"
+msgstr "Im Vertragsformular prüfen"
+
+msgid "Delete this inbox document?"
+msgstr "Dieses Eingangs-Dokument löschen?"
+
+msgid "The document was added to the inbox."
+msgstr "Das Dokument wurde zum Eingang hinzugefügt."
+
+msgid "An identical document is already in your inbox."
+msgstr "Ein identisches Dokument befindet sich bereits in Ihrem Eingang."
+
+msgid "Choose a contract you can edit."
+msgstr "Wählen Sie einen Vertrag aus, den Sie bearbeiten dürfen."
+
+msgid "The document was attached to the contract."
+msgstr "Das Dokument wurde dem Vertrag zugeordnet."
+
+msgid "This inbox document is already being processed or assigned."
+msgstr "Dieses Eingangs-Dokument wird bereits verarbeitet oder ist schon zugeordnet."
+
+msgid "The document analysis is running."
+msgstr "Die Dokumentenanalyse läuft."
+
+msgid "The document could not be queued for analysis. Check the AI configuration or document status."
+msgstr "Die Dokumentenanalyse konnte nicht gestartet werden. Prüfen Sie die KI-Konfiguration oder den Dokumentstatus."
+
+msgid "Wait until the analysis finishes before deleting this document."
+msgstr "Warten Sie, bis die Analyse abgeschlossen ist, bevor Sie dieses Dokument löschen."
+
+msgid "The suggestion was rejected."
+msgstr "Der Vorschlag wurde abgelehnt."
+
+msgid "The suggestion was accepted."
+msgstr "Der Vorschlag wurde übernommen."
+
+msgid "The suggested change is no longer valid. Review the contract and try again."
+msgstr "Die vorgeschlagene Änderung ist nicht mehr gültig. Prüfen Sie den Vertrag und versuchen Sie es erneut."
+
+msgid "This document is attached to"
+msgstr "Dieses Dokument ist zugeordnet zu"
+
+msgid "When you start analysis, document text and the listed visible contract facts are sent to {{ provider }} ({{ model }})."
+msgstr "Wenn Sie die Analyse starten, werden der Dokumenttext und die aufgeführten sichtbaren Vertragsdaten an {{ provider }} ({{ model }}) gesendet."
+
+msgid "AI analysis is unavailable. Configure and enable an AI language model to analyze this document."
+msgstr "Die KI-Analyse ist nicht verfügbar. Richten Sie ein KI-Sprachmodell ein und aktivieren Sie es."
+
+msgid "No readable text was found in this document."
+msgstr "In diesem Dokument wurde kein lesbarer Text gefunden."
+
+msgid "The background worker could not start the analysis. Try again later."
+msgstr "Der Hintergrunddienst konnte die Analyse nicht starten. Versuchen Sie es später erneut."
+
+msgid "The analysis failed. You can try again."
+msgstr "Die Analyse ist fehlgeschlagen. Sie können es erneut versuchen."
+
+msgid "The analysis did not find any suggestions."
+msgstr "Die Analyse hat keine Vorschläge gefunden."
+
+msgid "Run an AI analysis to receive optional contract matching and change suggestions."
+msgstr "Starten Sie eine KI-Analyse, um mögliche Vertragszuordnungen und Änderungsvorschläge zu erhalten."
+
+msgid "The file contents do not match the selected file type."
+msgstr "Der Dateiinhalt stimmt nicht mit dem ausgewählten Dateityp überein."
+
+msgid "This file type is not supported in the inbox. Allowed: %(types)s."
+msgstr "Dieser Dateityp wird im Eingang nicht unterstützt. Erlaubt: %(types)s."
+
+msgid "AI report prompt"
+msgstr "KI-Anweisung für den Bericht"
+
+msgid "Personal instructions for the AI summary. Leave empty to use the default."
+msgstr "Persönliche Anweisungen für die KI-Zusammenfassung. Leer lassen, um die Standardeinstellung zu verwenden."
+
+msgid "The AI report prompt has been reset to the default."
+msgstr "Die KI-Anweisung für den Bericht wurde auf die Standardeinstellung zurückgesetzt."
+
+msgid "Document inbox and report prompt settings"
+msgstr "Dokumenten-Eingang und Berichtsanweisungen"
+
+msgid "Upload documents to a personal inbox, then review AI suggestions before changing contracts."
+msgstr "Laden Sie Dokumente in einen persönlichen Eingang hoch und prüfen Sie KI-Vorschläge, bevor Verträge geändert werden."
+
+msgid "Inbox API keys are personal, shown once, stored as hashes and can be revoked at any time."
+msgstr "Inbox-API-Schlüssel sind persönlich, werden einmal angezeigt, als Hash gespeichert und können jederzeit widerrufen werden."
+
+msgid "Office documents are rejected by inbox uploads; supported PDFs, images and text files can be assigned manually."
+msgstr "Office-Dokumente werden beim Inbox-Upload abgelehnt. Unterstützte PDFs, Bilder und Textdateien können manuell zugeordnet werden."
+
+msgid "Personal report prompts can be edited and reset to the built-in default."
+msgstr "Persönliche Berichtsanweisungen können bearbeitet und auf die integrierte Standardeinstellung zurückgesetzt werden."
+
+msgid "This analysis has been running for more than 30 minutes. You can start it again."
+msgstr "Diese Analyse läuft seit mehr als 30 Minuten. Sie können sie erneut starten."

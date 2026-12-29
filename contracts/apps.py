@@ -173,8 +173,12 @@ class ContractsConfig(AppConfig):
 
         # Dokumente (Version 0.7 beta): Datei mit dem Dokument löschen
         from . import documents
-        from .models import Document
+        from .models import Document, InboxDocument
 
         post_delete.connect(
             documents.delete_file_with_document, sender=Document, dispatch_uid="contracts_delete_document_file",
+        )
+        post_delete.connect(
+            documents.delete_file_with_document, sender=InboxDocument,
+            dispatch_uid="contracts_delete_inbox_document_file",
         )

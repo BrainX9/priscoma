@@ -17,6 +17,7 @@ from contracts.models import Category, Contract, InboxDocument, InboxSuggestion,
 
 
 class InboxAnalysisTests(TestCase):
+    @override_settings(MEDIA_ROOT="/tmp/priscoma-test-inbox-analysis-stale")
     def test_stale_analysis_can_be_restarted_but_a_recent_run_cannot(self):
         user = User.objects.create_user("stale-analysis-owner")
         item = InboxDocument.objects.create(

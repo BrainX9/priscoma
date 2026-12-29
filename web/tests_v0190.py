@@ -111,7 +111,6 @@ class InboxViewsTests(TestCase):
         with patch("assistant.config.current", return_value=AIConfig(
             enabled=True, provider="openai", model="test-model", base_url="", api_key="",
         )):
-            with translation.override("en"):
-                response = self.client.get(reverse("inbox_detail", args=[item.pk]))
-        self.assertContains(response, "This analysis has been running for more than 30 minutes.")
-        self.assertContains(response, "Analyze again")
+            response = self.client.get(reverse("inbox_detail", args=[item.pk]))
+        self.assertContains(response, "Diese Analyse läuft seit mehr als 30 Minuten.")
+        self.assertContains(response, "Erneut analysieren")
